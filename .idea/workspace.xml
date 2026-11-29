@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="ALL" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="b68dfa1d-e2a1-4a62-abec-112f7cb4b5c3" name="Changes" comment="podzial na role i zaktualizowanie planu">
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
+    </list>
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="EmbeddingIndexingInfo">
+    <option name="cachedIndexableFilesCount" value="4" />
+    <option name="fileBasedEmbeddingIndicesEnabled" value="true" />
+  </component>
+  <component name="Git.Settings">
+    <option name="INCOMING_COMMITS_CHECK_STRATEGY" value="FETCH" />
+    <option name="RECENT_BRANCH_BY_REPOSITORY">
+      <map>
+        <entry key="$PROJECT_DIR$" value="Ronnie" />
+      </map>
+    </option>
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
+  <component name="GitHubPullRequestSearchHistory">{
+  &quot;lastFilter&quot;: {
+    &quot;state&quot;: &quot;OPEN&quot;,
+    &quot;assignee&quot;: &quot;Ronniefoik&quot;
+  }
+}</component>
+  <component name="GithubPullRequestsUISettings">{
+  &quot;selectedUrlAndAccountId&quot;: {
+    &quot;url&quot;: &quot;https://github.com/Ronniefoik/Zero_Trust.git&quot;,
+    &quot;accountId&quot;: &quot;5e4fb58b-2eb2-410c-9a2e-a8f4f6c13563&quot;
+  }
+}</component>
+  <component name="McpProjectServerCommands">
+    <commands />
+    <urls />
+  </component>
+  <component name="NextEditCompletionFeaturesState">
+    <decayedCancelled>
+      <entry key="MS100" value="1.009485903461707" />
+      <entry key="MS500" value="1.4196185878322" />
+      <entry key="S2" value="2.8038706605071355" />
+      <entry key="S5" value="5.41439101528746" />
+      <entry key="S10" value="7.782949906769789" />
+      <entry key="S30" value="14.862460810135483" />
+      <entry key="S60" value="27.032700407310365" />
+      <entry key="M2" value="49.35977026450609" />
+      <entry key="M5" value="125.25410931709919" />
+      <entry key="M10" value="228.96953873951324" />
+      <entry key="M15" value="296.0674333472403" />
+      <entry key="M30" value="397.22158348781727" />
+      <entry key="H1" value="467.7731337607299" />
+      <entry key="H2" value="510.02560852931043" />
+      <entry key="H4" value="533.2387383574313" />
+      <entry key="D1" value="553.7601505923061" />
+      <entry key="W1" value="557.3914658794566" />
+    </decayedCancelled>
+    <decayedSelected>
+      <entry key="MS100" value="0.0" />
+      <entry key="MS500" value="0.0" />
+      <entry key="S2" value="0.0" />
+      <entry key="S5" value="0.0" />
+      <entry key="S10" value="0.0" />
+      <entry key="S30" value="0.0" />
+      <entry key="S60" value="0.0" />
+      <entry key="M2" value="0.0" />
+      <entry key="M5" value="0.0" />
+      <entry key="M10" value="0.0" />
+      <entry key="M15" value="0.0" />
+      <entry key="M30" value="0.0" />
+      <entry key="H1" value="0.0" />
+      <entry key="H2" value="0.0" />
+      <entry key="H4" value="0.0" />
+      <entry key="D1" value="0.0" />
+      <entry key="W1" value="0.0" />
+    </decayedSelected>
+    <decayedShown>
+      <entry key="MS100" value="0.9887109840186513" />
+      <entry key="MS500" value="1.4137583543864596" />
+      <entry key="S2" value="2.8011209933894676" />
+      <entry key="S5" value="5.412225199883806" />
+      <entry key="S10" value="7.781345866499475" />
+      <entry key="S30" value="14.861279627841247" />
+      <entry key="S60" value="27.03150016751192" />
+      <entry key="M2" value="49.358558568508734" />
+      <entry key="M5" value="125.25264114112407" />
+      <entry key="M10" value="228.96790065522626" />
+      <entry key="M15" value="296.0658178717694" />
+      <entry key="M30" value="397.2202751250774" />
+      <entry key="H1" value="467.7722694635875" />
+      <entry key="H2" value="510.0251070964846" />
+      <entry key="H4" value="533.2384676625991" />
+      <entry key="D1" value="553.7601024439385" />
+      <entry key="W1" value="557.3914589232493" />
+    </decayedShown>
+  </component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 3,
+  &quot;fromUser&quot;: false
+}</component>
+  <component name="ProjectId" id="3MbmZUIy7dRm9Rk2hWSNEW1rPCp" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "ASKED_SHARE_PROJECT_CONFIGURATION_FILES": "true",
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.MCP Project settings loaded": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "git-widget-placeholder": "main",
+    "git.auto.fetch.suggestion.counter": "1",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "python.packages.toolwindow.project.migrated.to.right.top.v2": "true"
+  }
+}]]></component>
+  <component name="SharedIndexes">
+    <attachedChunks>
+      <set>
+        <option value="bundled-js-predefined-d6986cc7102b-56aff7b04f6f-JavaScript-PY-263.7307.351" />
+        <option value="bundled-python-sdk-342d7f33e45b-e0583fc556d1-com.jetbrains.pycharm.pro.sharedIndexes.bundled-PY-263.7307.351" />
+      </set>
+    </attachedChunks>
+  </component>
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="b68dfa1d-e2a1-4a62-abec-112f7cb4b5c3" name="Changes" comment="" />
+      <created>1795627697031</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1795627697031</updated>
+      <workItem from="1795627698043" duration="25000" />
+      <workItem from="1795627730904" duration="1902000" />
+      <workItem from="1795865601681" duration="10000" />
+      <workItem from="1795965089711" duration="231000" />
+      <workItem from="1795965327149" duration="1637000" />
+    </task>
+    <task id="LOCAL-00001" summary="add readme">
+      <option name="closed" value="true" />
+      <created>1795627968602</created>
+      <option name="number" value="00001" />
+      <option name="presentableId" value="LOCAL-00001" />
+      <option name="project" value="LOCAL" />
+      <updated>1795627968602</updated>
+    </task>
+    <task id="LOCAL-00002" summary="add M2 arichtektura i ryzka">
+      <option name="closed" value="true" />
+      <created>1795629234980</created>
+      <option name="number" value="00002" />
+      <option name="presentableId" value="LOCAL-00002" />
+      <option name="project" value="LOCAL" />
+      <updated>1795629234980</updated>
+    </task>
+    <task id="LOCAL-00003" summary="add">
+      <option name="closed" value="true" />
+      <created>1795965367608</created>
+      <option name="number" value="00003" />
+      <option name="presentableId" value="LOCAL-00003" />
+      <option name="project" value="LOCAL" />
+      <updated>1795965367608</updated>
+    </task>
+    <option name="localTasksCounter" value="4" />
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+  <component name="VcsManagerConfiguration">
+    <MESSAGE value="add readme" />
+    <MESSAGE value="add M2 arichtektura i ryzka" />
+    <MESSAGE value="add" />
+    <option name="LAST_COMMIT_MESSAGE" value="add" />
+  </component>
+</project>
