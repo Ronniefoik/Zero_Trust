@@ -4,14 +4,17 @@
     <option name="autoReloadType" value="ALL" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="b68dfa1d-e2a1-4a62-abec-112f7cb4b5c3" name="Changes" comment="add M2 arichtektura i ryzka" />
+    <list default="true" id="b68dfa1d-e2a1-4a62-abec-112f7cb4b5c3" name="Changes" comment="podzial na role i zaktualizowanie planu">
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
     <option name="LAST_RESOLUTION" value="IGNORE" />
   </component>
   <component name="EmbeddingIndexingInfo">
-    <option name="cachedIndexableFilesCount" value="9" />
+    <option name="cachedIndexableFilesCount" value="4" />
     <option name="fileBasedEmbeddingIndicesEnabled" value="true" />
   </component>
   <component name="Git.Settings">
@@ -41,23 +44,23 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.6856206473262205" />
-      <entry key="MS500" value="3.228410054478345" />
-      <entry key="S2" value="9.466030339361001" />
-      <entry key="S5" value="16.74179979099968" />
-      <entry key="S10" value="26.667410669013513" />
-      <entry key="S30" value="44.689130964771124" />
-      <entry key="S60" value="54.02384952714679" />
-      <entry key="M2" value="65.82984098869628" />
-      <entry key="M5" value="89.19423462413421" />
-      <entry key="M10" value="112.20689631884719" />
-      <entry key="M15" value="126.2312139281736" />
-      <entry key="M30" value="146.78195368490714" />
-      <entry key="H1" value="160.70562175693158" />
-      <entry key="H2" value="168.87672518664166" />
-      <entry key="H4" value="173.31168407779668" />
-      <entry key="D1" value="177.20032797315227" />
-      <entry key="W1" value="177.8853039997404" />
+      <entry key="MS100" value="1.009485903461707" />
+      <entry key="MS500" value="1.4196185878322" />
+      <entry key="S2" value="2.8038706605071355" />
+      <entry key="S5" value="5.41439101528746" />
+      <entry key="S10" value="7.782949906769789" />
+      <entry key="S30" value="14.862460810135483" />
+      <entry key="S60" value="27.032700407310365" />
+      <entry key="M2" value="49.35977026450609" />
+      <entry key="M5" value="125.25410931709919" />
+      <entry key="M10" value="228.96953873951324" />
+      <entry key="M15" value="296.0674333472403" />
+      <entry key="M30" value="397.22158348781727" />
+      <entry key="H1" value="467.7731337607299" />
+      <entry key="H2" value="510.02560852931043" />
+      <entry key="H4" value="533.2387383574313" />
+      <entry key="D1" value="553.7601505923061" />
+      <entry key="W1" value="557.3914658794566" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -79,23 +82,23 @@
       <entry key="W1" value="0.0" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="1.6215255298748867" />
-      <entry key="MS500" value="3.2042393972612584" />
-      <entry key="S2" value="9.447925023364302" />
-      <entry key="S5" value="16.727657400891434" />
-      <entry key="S10" value="26.65420494949212" />
-      <entry key="S30" value="44.68060767460638" />
-      <entry key="S60" value="54.01857927401627" />
-      <entry key="M2" value="65.82671185109452" />
-      <entry key="M5" value="89.19233386583713" />
-      <entry key="M10" value="112.20521279328175" />
-      <entry key="M15" value="126.22970710355816" />
-      <entry key="M30" value="146.78088944757098" />
-      <entry key="H1" value="160.70497858866267" />
-      <entry key="H2" value="168.87637031722548" />
-      <entry key="H4" value="173.3114975252012" />
-      <entry key="D1" value="177.20029554150074" />
-      <entry key="W1" value="177.88529933284795" />
+      <entry key="MS100" value="0.9887109840186513" />
+      <entry key="MS500" value="1.4137583543864596" />
+      <entry key="S2" value="2.8011209933894676" />
+      <entry key="S5" value="5.412225199883806" />
+      <entry key="S10" value="7.781345866499475" />
+      <entry key="S30" value="14.861279627841247" />
+      <entry key="S60" value="27.03150016751192" />
+      <entry key="M2" value="49.358558568508734" />
+      <entry key="M5" value="125.25264114112407" />
+      <entry key="M10" value="228.96790065522626" />
+      <entry key="M15" value="296.0658178717694" />
+      <entry key="M30" value="397.2202751250774" />
+      <entry key="H1" value="467.7722694635875" />
+      <entry key="H2" value="510.0251070964846" />
+      <entry key="H4" value="533.2384676625991" />
+      <entry key="D1" value="553.7601024439385" />
+      <entry key="W1" value="557.3914589232493" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -115,7 +118,7 @@
     "RunOnceActivity.ShowReadmeOnStart": "true",
     "RunOnceActivity.git.unshallow": "true",
     "RunOnceActivity.typescript.service.memoryLimit.init": "true",
-    "SHARE_PROJECT_CONFIGURATION_FILES": "true",
+    "git-widget-placeholder": "main",
     "git.auto.fetch.suggestion.counter": "1",
     "node.js.detected.package.eslint": "true",
     "node.js.detected.package.tslint": "true",
@@ -144,6 +147,7 @@
       <workItem from="1795627730904" duration="1902000" />
       <workItem from="1795865601681" duration="10000" />
       <workItem from="1795965089711" duration="231000" />
+      <workItem from="1795965327149" duration="1637000" />
     </task>
     <task id="LOCAL-00001" summary="add readme">
       <option name="closed" value="true" />
@@ -161,7 +165,15 @@
       <option name="project" value="LOCAL" />
       <updated>1795629234980</updated>
     </task>
-    <option name="localTasksCounter" value="3" />
+    <task id="LOCAL-00003" summary="add">
+      <option name="closed" value="true" />
+      <created>1795965367608</created>
+      <option name="number" value="00003" />
+      <option name="presentableId" value="LOCAL-00003" />
+      <option name="project" value="LOCAL" />
+      <updated>1795965367608</updated>
+    </task>
+    <option name="localTasksCounter" value="4" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -170,6 +182,7 @@
   <component name="VcsManagerConfiguration">
     <MESSAGE value="add readme" />
     <MESSAGE value="add M2 arichtektura i ryzka" />
-    <option name="LAST_COMMIT_MESSAGE" value="add M2 arichtektura i ryzka" />
+    <MESSAGE value="add" />
+    <option name="LAST_COMMIT_MESSAGE" value="add" />
   </component>
 </project>
