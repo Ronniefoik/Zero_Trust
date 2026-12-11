@@ -1,0 +1,23 @@
+# Projekt osobnego wewnętrznego pośrednika BFF -> API. NIE jest włączony w Compose.
+# Wymaga prywatnej sieci, DNS, certyfikatów i uzgodnienia z Ronnie'm.
+# Klient BFF musi używać TLS z certyfikatem klienta zaufanym przez bff-ca.pem.
+server {
+    listen 9443 ssl;
+    ssl_certificate /run/api-tls/relay-server.crt;
+    ssl_certificate_key /run/api-tls/relay-server.key;
+    ssl_client_certificate /run/api-tls/bff-ca.pem;
+    ssl_verify_client on;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    location / {
+        proxy_pass https://api.internal:8443;
+        proxy_ssl_server_name on;
+        proxy_ssl_name api.internal;
+        proxy_ssl_verify on;
+        proxy_ssl_trusted_certificate /run/api-tls/api-ca.pem;
+        proxy_ssl_certificate /run/api-tls/relay-client.crt;
+        proxy_ssl_certificate_key /run/api-tls/relay-client.key;
+        proxy_set_header Authorization $http_authorization;
+        proxy_set_header X-Authenticated-User "";
+        proxy_set_header X-Authenticated-Role "";
+    }
+}

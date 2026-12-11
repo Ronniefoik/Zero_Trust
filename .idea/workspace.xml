@@ -6,7 +6,7 @@
   <component name="ChangeListManager">
     <list default="true" id="b68dfa1d-e2a1-4a62-abec-112f7cb4b5c3" name="Changes" comment="podzial na role i zaktualizowanie planu">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/local_api.py" beforeDir="false" afterPath="$PROJECT_DIR$/local_api.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -44,23 +44,23 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.009485903461707" />
-      <entry key="MS500" value="1.4196185878322" />
-      <entry key="S2" value="2.8038706605071355" />
-      <entry key="S5" value="5.41439101528746" />
-      <entry key="S10" value="7.782949906769789" />
-      <entry key="S30" value="14.862460810135483" />
-      <entry key="S60" value="27.032700407310365" />
-      <entry key="M2" value="49.35977026450609" />
-      <entry key="M5" value="125.25410931709919" />
-      <entry key="M10" value="228.96953873951324" />
-      <entry key="M15" value="296.0674333472403" />
-      <entry key="M30" value="397.22158348781727" />
-      <entry key="H1" value="467.7731337607299" />
-      <entry key="H2" value="510.02560852931043" />
-      <entry key="H4" value="533.2387383574313" />
-      <entry key="D1" value="553.7601505923061" />
-      <entry key="W1" value="557.3914658794566" />
+      <entry key="MS100" value="1.0438889026677667" />
+      <entry key="MS500" value="1.5532907424312992" />
+      <entry key="S2" value="3.0896103085415763" />
+      <entry key="S5" value="6.557834066228374" />
+      <entry key="S10" value="10.339722130484" />
+      <entry key="S30" value="19.11496925205438" />
+      <entry key="S60" value="31.672810292846695" />
+      <entry key="M2" value="54.28310773259973" />
+      <entry key="M5" value="130.21123540102695" />
+      <entry key="M10" value="234.11917600532684" />
+      <entry key="M15" value="301.4759855643639" />
+      <entry key="M30" value="403.1559212385439" />
+      <entry key="H1" value="474.14611830448" />
+      <entry key="H2" value="516.683890345435" />
+      <entry key="H4" value="540.0601289203336" />
+      <entry key="D1" value="560.729240315508" />
+      <entry key="W1" value="564.3870212548425" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -82,23 +82,23 @@
       <entry key="W1" value="0.0" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.9887109840186513" />
-      <entry key="MS500" value="1.4137583543864596" />
-      <entry key="S2" value="2.8011209933894676" />
-      <entry key="S5" value="5.412225199883806" />
-      <entry key="S10" value="7.781345866499475" />
-      <entry key="S30" value="14.861279627841247" />
-      <entry key="S60" value="27.03150016751192" />
-      <entry key="M2" value="49.358558568508734" />
-      <entry key="M5" value="125.25264114112407" />
-      <entry key="M10" value="228.96790065522626" />
-      <entry key="M15" value="296.0658178717694" />
-      <entry key="M30" value="397.2202751250774" />
-      <entry key="H1" value="467.7722694635875" />
-      <entry key="H2" value="510.0251070964846" />
-      <entry key="H4" value="533.2384676625991" />
-      <entry key="D1" value="553.7601024439385" />
-      <entry key="W1" value="557.3914589232493" />
+      <entry key="MS100" value="0.9875790787027984" />
+      <entry key="MS500" value="1.536157292111641" />
+      <entry key="S2" value="3.075750695810747" />
+      <entry key="S5" value="6.542426812042288" />
+      <entry key="S10" value="10.327946168382043" />
+      <entry key="S30" value="19.109239671484808" />
+      <entry key="S60" value="31.669170798141963" />
+      <entry key="M2" value="54.28063278637132" />
+      <entry key="M5" value="130.20925508431014" />
+      <entry key="M10" value="234.11728136467755" />
+      <entry key="M15" value="301.4741985220923" />
+      <entry key="M30" value="403.1545260708527" />
+      <entry key="H1" value="474.1452099626032" />
+      <entry key="H2" value="516.6833666358365" />
+      <entry key="H4" value="540.0598470070801" />
+      <entry key="D1" value="560.7291902846061" />
+      <entry key="W1" value="564.387014029364" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -110,29 +110,29 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "ASKED_SHARE_PROJECT_CONFIGURATION_FILES": "true",
-    "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "RunOnceActivity.MCP Project settings loaded": "true",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
-    "git-widget-placeholder": "main",
-    "git.auto.fetch.suggestion.counter": "1",
-    "node.js.detected.package.eslint": "true",
-    "node.js.detected.package.tslint": "true",
-    "node.js.selected.package.eslint": "(autodetect)",
-    "node.js.selected.package.tslint": "(autodetect)",
-    "nodejs_package_manager_path": "npm",
-    "python.packages.toolwindow.project.migrated.to.right.top.v2": "true"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;ASKED_SHARE_PROJECT_CONFIGURATION_FILES&quot;: &quot;true&quot;,
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.MCP Project settings loaded&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;Ronnie&quot;,
+    &quot;git.auto.fetch.suggestion.counter&quot;: &quot;1&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;python.packages.toolwindow.project.migrated.to.right.top.v2&quot;: &quot;true&quot;
   }
-}]]></component>
+}</component>
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
-        <option value="bundled-js-predefined-d6986cc7102b-56aff7b04f6f-JavaScript-PY-263.7307.351" />
-        <option value="bundled-python-sdk-342d7f33e45b-e0583fc556d1-com.jetbrains.pycharm.pro.sharedIndexes.bundled-PY-263.7307.351" />
+        <option value="bundled-js-predefined-d6986cc7102b-9f26556bf277-JavaScript-PY-263.8311.194" />
+        <option value="bundled-python-sdk-bd0420dd69d0-f23a76ab2c22-com.jetbrains.pycharm.pro.sharedIndexes.bundled-PY-263.8311.194" />
       </set>
     </attachedChunks>
   </component>
@@ -148,6 +148,8 @@
       <workItem from="1795865601681" duration="10000" />
       <workItem from="1795965089711" duration="231000" />
       <workItem from="1795965327149" duration="1637000" />
+      <workItem from="1796993343524" duration="24000" />
+      <workItem from="1796993412466" duration="1359000" />
     </task>
     <task id="LOCAL-00001" summary="add readme">
       <option name="closed" value="true" />
@@ -173,16 +175,41 @@
       <option name="project" value="LOCAL" />
       <updated>1795965367608</updated>
     </task>
-    <option name="localTasksCounter" value="4" />
+    <task id="LOCAL-00004" summary="podzial na role i zaktualizowanie planu">
+      <option name="closed" value="true" />
+      <created>1795967208026</created>
+      <option name="number" value="00004" />
+      <option name="presentableId" value="LOCAL-00004" />
+      <option name="project" value="LOCAL" />
+      <updated>1795967208026</updated>
+    </task>
+    <option name="localTasksCounter" value="5" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
     <option name="version" value="3" />
   </component>
+  <component name="Vcs.Log.Tabs.Properties">
+    <option name="OPEN_GENERIC_TABS">
+      <map>
+        <entry key="42865ee9-8ae6-481c-8a96-acb04be8cfd9" value="TOOL_WINDOW" />
+      </map>
+    </option>
+    <option name="TAB_STATES">
+      <map>
+        <entry key="42865ee9-8ae6-481c-8a96-acb04be8cfd9">
+          <value>
+            <State />
+          </value>
+        </entry>
+      </map>
+    </option>
+  </component>
   <component name="VcsManagerConfiguration">
     <MESSAGE value="add readme" />
     <MESSAGE value="add M2 arichtektura i ryzka" />
     <MESSAGE value="add" />
-    <option name="LAST_COMMIT_MESSAGE" value="add" />
+    <MESSAGE value="podzial na role i zaktualizowanie planu" />
+    <option name="LAST_COMMIT_MESSAGE" value="podzial na role i zaktualizowanie planu" />
   </component>
 </project>
