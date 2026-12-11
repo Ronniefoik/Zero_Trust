@@ -64,3 +64,29 @@ test('zbiera przykładowe dane czterech źródeł i usuwa pola spoza schematu',a
     fs.rmSync(dir,{recursive:true,force:true});
   }
 });
+
+test('collects mounted API and BFF JSONL files without HTTP bridges',async()=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'zt-mounted-')),dbFile=path.join(dir,'events.sqlite');
+  fs.writeFileSync(path.join(dir,'secret'),'s'.repeat(48));
+  for(const [service,file] of [['api','api.jsonl'],['application','application.jsonl']]){
+    fs.mkdirSync(path.join(dir,service));
+    const events=Array.from({length:3},()=>({service,event_type:'authentication_failed',source_ip:'192.0.2.99',status_code:401,request_id:'a'.repeat(32),peer_ip:'internal-peer',token:'must-not-persist'}));
+    fs.writeFileSync(path.join(dir,service,file),events.map(e=>JSON.stringify(e)).join('\n')+'\n');
+  }
+  const child=spawn(process.execPath,[path.join(__dirname,'collector.js')],{env:{...process.env,ZT_PORT:'19191',ZT_DB:dbFile,ZT_LOG_DIR:dir,ZT_INGEST_SECRET_FILE:path.join(dir,'secret')},stdio:'ignore'});
+  try{
+    let rows=[],alerts=[];
+    for(let i=0;i<70;i++){
+      try{const db=new DatabaseSync(dbFile,{readOnly:true});try{rows=db.prepare('SELECT * FROM events').all();alerts=db.prepare('SELECT rule FROM alerts').all();}finally{db.close();}}catch{}
+      if(rows.length===6)break;await new Promise(r=>setTimeout(r,100));
+    }
+    assert.equal(rows.length,6);
+    assert.deepEqual([...new Set(rows.map(r=>r.service))].sort(),['api','application']);
+    assert.ok(alerts.some(a=>a.rule==='failure_burst'));
+    assert.ok(!JSON.stringify(rows).includes('must-not-persist'));
+    assert.ok(!JSON.stringify(rows).includes('internal-peer'));
+  }finally{
+    if(child.exitCode===null&&child.signalCode===null){const exited=new Promise(r=>child.once('exit',r));child.kill();await exited;}
+    fs.rmSync(dir,{recursive:true,force:true});
+  }
+});

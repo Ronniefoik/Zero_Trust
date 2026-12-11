@@ -1,46 +1,67 @@
 name: zero-trust-security
+x-python: &python
+  build:
+    context: ..
+  restart: unless-stopped
 services:
   volume-init:
     image: alpine:3.22
-    command: ["sh", "-c", "chown -R 1000:0 /keycloak /identity"]
+    command: ["sh", "-c", "chown -R 1000:0 /keycloak /identity && chown -R 10001:10001 /api /application"]
     volumes:
       - keycloak_data:/keycloak
       - identity_logs:/identity
-    networks: [private]
+      - api_logs:/api
+      - application_logs:/application
+    networks: [identity]
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.2
     entrypoint: ["/bin/sh", "/config/start.sh"]
-    command: ["start-dev", "--import-realm"]
+    command: ["start-dev", "--import-realm", "--spi-events-listener--jboss-logging--success-level=info"]
     environment:
       KC_HOSTNAME: https://id.localtest.me:8443
       KC_PROXY_HEADERS: xforwarded
       KC_HTTP_ENABLED: "true"
+      KC_HTTPS_CERTIFICATE_FILE: /run/tls/tls.crt
+      KC_HTTPS_CERTIFICATE_KEY_FILE: /run/tls/tls.key
       KC_LOG: console,file
       KC_LOG_FILE: /opt/keycloak/data/log/keycloak.log
       KC_LOG_FILE_OUTPUT: json
     volumes:
       - ./identity/realm.json:/opt/keycloak/data/import/zero-trust-realm.json:ro
       - ./identity/start.sh:/config/start.sh:ro
-      - ${ZT_SECRETS_DIR:?Ustaw ZT_SECRETS_DIR}/admin_password:/run/secrets/admin_password:ro
+      - ${ZT_SECRETS_DIR:?Set ZT_SECRETS_DIR}/admin_password:/run/secrets/admin_password:ro
       - ${ZT_SECRETS_DIR}/client_secret:/run/secrets/client_secret:ro
       - ${ZT_SECRETS_DIR}/user_password:/run/secrets/user_password:ro
       - ${ZT_SECRETS_DIR}/operator_password:/run/secrets/operator_password:ro
+      - ${ZT_SECRETS_DIR}/tls.crt:/run/tls/tls.crt:ro
+      - ${ZT_SECRETS_DIR}/tls.key:/run/tls/tls.key:ro
       - keycloak_data:/opt/keycloak/data
       - identity_logs:/opt/keycloak/data/log
-    networks: [private]
+    networks: [edge, identity]
     depends_on:
       volume-init:
         condition: service_completed_successfully
     restart: unless-stopped
   oauth:
     build: ./gateway
+    environment:
+      ZT_OAUTH_DIAGNOSTICS: ${ZT_OAUTH_DIAGNOSTICS:-false}
     entrypoint: ["/bin/sh", "/config/oauth-start.sh"]
     volumes:
       - ./gateway/oauth-start.sh:/config/oauth-start.sh:ro
       - ${ZT_SECRETS_DIR}/client_secret:/run/secrets/client_secret:ro
       - ${ZT_SECRETS_DIR}/cookie_secret:/run/secrets/cookie_secret:ro
-      - ${ZT_SECRETS_DIR}/tls.crt:/run/secrets/tls.crt:ro
-    networks: [private]
+      - ${ZT_SECRETS_DIR}/redis_password:/run/secrets/redis_password:ro
+      - ${ZT_SECRETS_DIR}/server-ca.crt:/run/secrets/server-ca.crt:ro
+    networks: [edge, application, sessions]
+    depends_on: [redis, bff]
+    restart: unless-stopped
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "/run/secrets/redis.conf"]
+    volumes:
+      - ${ZT_SECRETS_DIR}/redis.conf:/run/secrets/redis.conf:ro
+    networks: [sessions]
     restart: unless-stopped
   gateway:
     image: nginx:1.27-alpine
@@ -51,15 +72,57 @@ services:
       - ${ZT_SECRETS_DIR}/tls.key:/run/tls/tls.key:ro
       - proxy_logs:/var/log/zt
     networks:
-      private:
+      edge:
         aliases: [id.localtest.me]
     depends_on: [keycloak, oauth]
     restart: unless-stopped
+  api:
+    <<: *python
+    environment:
+      OIDC_ISSUER: https://id.localtest.me:8443/realms/zero-trust
+      OIDC_AUDIENCE: zero-trust-api
+      OIDC_JWKS_URL: https://keycloak:8443/realms/zero-trust/protocol/openid-connect/certs
+      OIDC_CA_FILE: /run/tls/server-ca.crt
+      TLS_CERT_FILE: /run/tls/api.crt
+      TLS_KEY_FILE: /run/tls/api.key
+      TLS_CLIENT_CA: /run/tls/client-ca.crt
+      API_AUDIT_FILE: /logs/api.jsonl
+    volumes:
+      - ${ZT_SECRETS_DIR}/api.crt:/run/tls/api.crt:ro
+      - ${ZT_SECRETS_DIR}/api.key:/run/tls/api.key:ro
+      - ${ZT_SECRETS_DIR}/server-ca.crt:/run/tls/server-ca.crt:ro
+      - ${ZT_SECRETS_DIR}/client-ca.crt:/run/tls/client-ca.crt:ro
+      - api_logs:/logs
+    networks: [api, identity]
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
+  bff:
+    <<: *python
+    command: ["uvicorn", "zero_trust.bff:create_app", "--factory", "--host", "0.0.0.0", "--port", "8080", "--no-proxy-headers", "--no-access-log", "--no-server-header"]
+    environment:
+      PUBLIC_ORIGIN: https://id.localtest.me:8443
+      BFF_CSRF_SECRET_FILE: /run/secrets/bff_csrf_secret
+      API_CA_FILE: /run/tls/server-ca.crt
+      API_CLIENT_CERT: /run/tls/bff.crt
+      API_CLIENT_KEY: /run/tls/bff.key
+      BFF_AUDIT_FILE: /logs/application.jsonl
+    volumes:
+      - ${ZT_SECRETS_DIR}/server-ca.crt:/run/tls/server-ca.crt:ro
+      - ${ZT_SECRETS_DIR}/bff.crt:/run/tls/bff.crt:ro
+      - ${ZT_SECRETS_DIR}/bff.key:/run/tls/bff.key:ro
+      - ${ZT_SECRETS_DIR}/bff_csrf_secret:/run/secrets/bff_csrf_secret:ro
+      - application_logs:/logs
+    networks: [application, api]
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
+      api:
+        condition: service_started
   telemetry:
     image: node:24-alpine
     working_dir: /app
     command: ["node", "collector.js"]
-    ports: ["127.0.0.1:19090:8080"]
     environment:
       ZT_INGEST_SECRET_FILE: /run/secrets/ingest_secret
       ZT_DB: /data/events.sqlite
@@ -70,13 +133,28 @@ services:
       - telemetry_data:/data
       - proxy_logs:/logs/proxy:ro
       - identity_logs:/logs/idp:ro
-    networks: [private]
+      - api_logs:/logs/api:ro
+      - application_logs:/logs/application:ro
+    networks: [telemetry]
     restart: unless-stopped
 networks:
-  private:
+  edge:
+    # Host-facing bridge: internal-only bridges suppress publishing in Docker 29.
+    internal: false
+  application:
+    internal: true
+  api:
+    internal: true
+  identity:
+    internal: true
+  telemetry:
+    internal: true
+  sessions:
     internal: true
 volumes:
   keycloak_data:
   identity_logs:
   proxy_logs:
+  api_logs:
+  application_logs:
   telemetry_data:

@@ -1,87 +1,68 @@
-# Security i telemetria — instrukcja zespołu
+# Security and telemetry — local integration
 
-Zakres Sebastiana, ułożony według etapów: [M1](etapy/M1-wymagania.md), [M2](etapy/M2-projekt.md), [M3](etapy/M3-wdrozenie.md), [M4](etapy/M4-telemetria.md). To lokalny zestaw integracyjny; status wykonania jest podany przy każdym etapie. Projekt nie przesądza, czym zajmuje się przyszła aplikacja.
+The approved architecture is [the project architecture](../M2-architektura-i-ryzyka.md). The stack now includes Keycloak, Nginx/OAuth2-Proxy with Redis session storage, a server-side BFF bridge, the FastAPI resource server and the existing SQLite/rule collector. Adam's dashboard UI is still to be connected. Existing `etapy/` notes describe the earlier preparation stage; use the architecture and this README for current configuration.
 
-## Pliki i przepływ
+## Start
 
-`identity/` — Keycloak; `gateway/` — Nginx i OAuth2-Proxy; `telemetry/` — kolektor SQLite, detektor regułowy, most JSONL, testy i ocena na danych syntetycznych. `compose.yml` łączy komponenty, `setup.ps1` tworzy lokalne sekrety, a `etapy/` opisuje założenia i dowody.
+Requires Python 3.14+, Docker Desktop with Compose, and a TOTP application. From the repository root:
 
-```text
-przeglądarka --TLS--> Nginx --> OAuth2-Proxy --> zastępcza strona / przyszły BFF
-                        |             |
-                        +-- Keycloak -+
-Keycloak i Nginx --pliki--> kolektor SQLite --> alerty dostępne operatorowi
-aplikacja i API --JSONL/HTTP + sekret--> kolektor
-BFF --mTLS/tunel po uzgodnieniu--> API Ronniego (niepołączone w tym demo)
+```sh
+python -m venv .venv
+# macOS/Linux
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python scripts/setup_secrets.py --directory "$HOME/ZeroTrust-sekrety"
+export ZT_SECRETS_DIR="$HOME/ZeroTrust-sekrety"
+docker compose -f security-telemetry/compose.yml config --quiet
+docker compose -f security-telemetry/compose.yml up --build -d
+docker compose -f security-telemetry/compose.yml ps
 ```
 
-Kontenery nie zostały uruchomione i nie stanowią dowodu odbioru. Na komputerze opracowania nie wykryto Docker Desktop ani WSL. Jest to konfiguracja demonstracyjna, związana z loopback, nie instalacja produkcyjna. Sekrety i konta powstaną po uruchomieniu, a konfiguracja MFA musi zostać sprawdzona z aplikacją TOTP.
-
-## Start Windows
-
-Potrzebne: Docker Desktop z Compose, dostęp do rejestrów obrazów, PowerShell oraz aplikacja TOTP. W katalogu `security-telemetry`:
+Windows PowerShell, after creating `.venv`:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\setup.ps1
-$env:ZT_SECRETS_DIR = (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'ZeroTrust-sekrety').Replace('\','/')
-docker compose config
-docker compose up --build -d
-docker compose ps
+.\.venv\Scripts\python -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python scripts\setup_secrets.py --directory "$HOME\ZeroTrust-sekrety"
+$env:ZT_SECRETS_DIR = "$HOME/ZeroTrust-sekrety"
+docker compose -f security-telemetry/compose.yml config --quiet
+docker compose -f security-telemetry/compose.yml up --build -d
 ```
 
-Skrypt tworzy hasła, sekrety i lokalny certyfikat w `Dokumenty\ZeroTrust-sekrety`, poza projektem; ogranicza ACL do bieżącego konta i SYSTEM. Odmawia nadpisania istniejącego katalogu. Ścieżkę `ZT_SECRETS_DIR` trzeba ustawić ponownie w każdej sesji PowerShell. Jeśli skrypt przerwie się przy pierwszym wykonaniu, przed ponowieniem sprawdź, czy folder zawiera potrzebne dane — nie usuwa on sam istniejących sekretów.
+Alternatively `security-telemetry/setup.ps1` uses `python` from your active environment and writes to Documents. Set `ZT_SECRETS_DIR` to the actual generated folder. Never reuse an earlier incomplete secrets directory: the new configuration needs server/client CAs, API and BFF certificates, a CSRF secret, and Redis credentials/configuration. Generate a separate new folder; preserve existing secrets and Keycloak data until the team has migrated them.
 
-Otwórz `https://id.localtest.me:8443/`. DNS `localtest.me` powinien wskazywać 127.0.0.1; w razie potrzeby można ustawić lokalny wpis hosts. Certyfikat `tls.crt` jest samopodpisany: przed testem należy jawnie mu zaufać na maszynie demonstracyjnej albo użyć certyfikatu zaufanej lokalnej CA. Po zakończeniu usuń zaufanie do certyfikatu testowego. Nie wyłączaj walidacji TLS w kodzie aplikacji. Jeśli OAuth2-Proxy wystartuje przed Keycloak, kontener jest ponawiany. Diagnostyka: `docker compose logs` i `docker compose ps`; surowe logi traktuj jako wrażliwe.
+Trust **server-ca.crt** on the demonstration machine before browsing `https://id.localtest.me:8443/`; remove that trust after the demo. This hostname must resolve to loopback on the host. Containers resolve it to Nginx, which also listens internally on 8443. Certificates are demo-only, valid for 30 days. Reissue/restart consumers deliberately before expiry; automated rotation is deferred.
 
-Konta `test-user` i `test-admin` mają hasła odpowiednio w plikach `user_password` i `operator_password` w folderze sekretów. Odczyt lokalny: `Get-Content (Join-Path $env:ZT_SECRETS_DIR 'user_password')`. Przy pierwszym logowaniu realm wymaga ustawienia TOTP; należy zachować dostęp do aplikacji uwierzytelniającej. Konto `bootstrap-admin` służy wyłącznie do administracji Keycloak; trasa `/admin/` jest zablokowana od strony przeglądarki.
+Accounts: `test-user` / `test-admin`; passwords are in `user_password` / `operator_password` in the protected secret directory. Read them locally, never include them in logs or reports. First login requires TOTP. `/` currently returns the BFF integration status as JSON. Use authenticated `/api/telemetry`, `/api/alerts`, `/session` until Adam connects the dashboard.
 
-`docker compose down` zatrzymuje kontenery i pozostawia wolumeny. Import realm zachodzi przy pierwszym utworzeniu — późniejsza zmiana pliku importu lub haseł nie aktualizuje istniejących kont i klientów. Administrator musi wprowadzić zmiany w Keycloak. Nie usuwaj istniejących wolumenów w celu ponowienia importu bez decyzji zespołu.
+OAuth2-Proxy may retry while Keycloak starts. Inspect `docker compose -f security-telemetry/compose.yml logs` and `ps`; treat raw IdP logs as sensitive. The only host port is the loopback gateway. Collector ingestion is no longer published to the host; Compose collects API/application logs from mounted volumes automatically. The legacy `ship-jsonl.js` remains for separately configured host-local collectors.
 
-## Integracja BFF i API
+Existing Keycloak volumes are **not** rewritten by realm import. On an existing realm, an operator must apply audience/roles/RS256/client redirect and post-logout redirect settings deliberately. Do not remove volumes to force import. `down` stops containers and preserves named volumes.
 
-Kontrakt do zatwierdzenia przez Ronniego, Adama i Sebastiana: issuer `https://id.localtest.me:8443/realms/zero-trust`, `aud=zero-trust-api`, `roles` jako tablica `user` i/lub `admin`, `sub` jako identyfikator. API niezależnie weryfikuje podpis z JWKS, algorytm, `iss`, `aud`, `exp`, `nbf` i role. Rzeczywiste wartości i claimy trzeba sprawdzić po pierwszym uruchomieniu, bez wypisywania tokenów do logu.
+## Operators and tests
 
-Obecne `local_api.py` używa własnych tokenów HS256 i ról `audytor`/`operator`. Tryb `trusted_gateway` ufa nagłówkom za mTLS; nie spełnia założenia niezależnej weryfikacji JWT Keycloak. Nie jest obecnie podłączony do bramy. Zaproponowany zakres: Ronnie dostosowuje walidację, mapowanie ról i endpointy, a wspólnie z Sebastianem ustala połączenie mTLS lub tunel, certyfikaty i firewall. Plik `gateway/api-mtls.conf.example` przedstawia schemat pośrednika mTLS; nie jest uruchomiony ani nie tworzy połączenia. Wymaga skonfigurowania klientów, CA, DNS i API.
-
-Adam/Adrian: dodajcie usługę BFF do Compose i podmieńcie `--upstream` w `gateway/oauth-start.sh`; nie publikujcie jej bezpośrednio. Brama przekazuje token w `X-Forwarded-Access-Token` wyłącznie zaufanej usłudze; Nginx usuwa nagłówek o tej nazwie dostarczony przez użytkownika. BFF nie zwraca tokena przeglądarce ani go nie loguje. Nginx generuje `X-Request-ID` i nadpisuje nagłówek przychodzący, BFF przekazuje go do API. Uzgodnić ochronę CSRF, odpowiedzi 401/403 i proces rotacji certyfikatów.
-
-`/oauth2/sign_out` kończy tylko lokalną sesję bramy, nie automatycznie sesję Keycloak. Istniejące ciasteczko może działać do końca ważności; podpisany token weryfikowany offline może działać do `exp` mimo zamknięcia sesji IdP. Natychmiastowe globalne unieważnienie wymaga dodatkowego stanu po stronie serwera lub introspekcji i jest otwartym zadaniem.
-
-## Logi i uruchomienie analizy
-
-Kolektor czyta pliki Nginx i zdarzenia Keycloak, a od aplikacji/API przyjmuje `POST /events` z sekretem `ingest_secret`: z hosta wyłącznie `http://127.0.0.1:19090/events`, w sieci Compose `http://telemetry:8080/events`. Jest to demonstracyjny HTTP w sieci lokalnej; w środowisku rozproszonym wymagane są TLS/mTLS, oddzielne tożsamości producentów i ograniczenia dostępu.
-
-Obecny plik audytowy Ronniego można przekazywać na tym samym komputerze, uruchamiając w osobnym terminalu:
-
-```powershell
-# Po ustawieniu $env:ZT_SECRETS_DIR i uruchomieniu Compose:
-node .\telemetry\ship-jsonl.js ..\logs\audit.jsonl (Join-Path $env:ZT_SECRETS_DIR 'ingest_secret') api
+```sh
+.venv/bin/python -m unittest -v
+node --test security-telemetry/telemetry/collector.test.js
+node security-telemetry/telemetry/evaluate.js
+docker compose -f security-telemetry/compose.yml exec -T telemetry node demo.js
+docker compose -f security-telemetry/compose.yml exec -T telemetry node alerts.js
 ```
 
-Most czyta plik od początku, następnie obserwuje dopisywanie; nie ma trwałego checkpointu i po restarcie może powielić wpisy. Kod obecnego API musi wcześniej utworzyć plik `logs/audit.jsonl`. Logi nowej aplikacji można podłączać analogicznie, przekazując `application`, albo bezpośrednio przez HTTP z właściwym sekretem. To gotowe interfejsy integracyjne, lecz realna aplikacja nie istnieje i pełnego przesyłu jeszcze nie potwierdzono.
+The collector's security alerts are distinct from the API's fixed `ALT-001` demo resource. Collector evaluation uses synthetic cases and rule detection, not trained ML. JSONL restart replay, missing retention and queue durability remain limitations. The collector has no public dashboard or host ingestion port.
 
-Pola: `timestamp` UTC ISO 8601, `service` (`idp`, `proxy`, `application`, `api`), `event_type`, `user_id` (pseudonim lub `null`), `role`, `source_ip`, `endpoint`, `status_code`, `method`, `request_id`, opcjonalnie `user_agent`. Kolektor zapisuje tylko te pola, usuwa query, hashuje User-Agent i ogranicza wielkość danych wejściowych. Dla obecnego API mapuje `event` na `event_type`, a `actor`/`principal` na `user_id`. Przykład:
+A disposable Docker smoke test verified startup, both-role Keycloak/TOTP login, API permissions, CSRF, confirmed logout, real source collection and mTLS. See [validation results](../VALIDATION.md). Repeat acceptance in the team environment; expiry/recovery and UI behavior still need review. See the architecture checklist and [API handover](../READMEAPI.md).
 
-```json
-{"timestamp":"2026-12-09T10:00:00Z","service":"api","event_type":"request","user_id":"pseudonim-sub","role":"user","source_ip":"192.0.2.10","endpoint":"/api/data","status_code":200,"method":"GET","request_id":"a24b7cd9","user_agent":"przykladowy-klient"}
+Configuration references: [Keycloak access-token verification and JWKS](https://www.keycloak.org/securing-apps/oidc-layers), [Keycloak event logging](https://github.com/keycloak/keycloak/blob/main/docs/documentation/server_admin/topics/events/login.adoc), [OAuth2-Proxy upstream/session settings](https://oauth2-proxy.github.io/oauth2-proxy/configuration/overview/). Successful Keycloak events are explicitly logged at INFO so the collector can receive them; default success-event DEBUG logging would omit them from ordinary server logs.
+
+Sessions use [OAuth2-Proxy Redis storage](https://oauth2-proxy.github.io/oauth2-proxy/7.6.x/configuration/session_storage/) so access/refresh tokens stay server-side; only a session ticket reaches the browser. Redis is password-protected on an isolated network with no persistence; restart clears gateway sessions.
+
+## Disposable end-to-end smoke test
+
+Against a **fresh disposable realm only**, after starting the stack with a separate Compose project and new secrets:
+
+```sh
+.venv/bin/python scripts/smoke_stack.py --secrets-directory "$ZT_SECRETS_DIR" --disposable-realm
 ```
 
-Nie przekazuj haseł, cookies, tokenów ani danych z treści żądań w żadnym polu, także w ścieżkach URL. Lista pól i hash User-Agent nie gwarantują usunięcia sekretu błędnie wstawionego w dozwolone pole. Surowe logi IdP mogą zawierać metadane osobowe — wymagają ograniczenia dostępu i kontroli przed odbiorem. Brak automatycznej retencji/rotacji i odpornej kolejki; kolektor może ponownie czytać pliki po restarcie. Rzeczywiste wdrożenie wymaga tych elementów oraz synchronizacji czasu hostów.
+This enrolls TOTP for the two demo accounts and stores their test OTP secrets inside the protected secrets directory, then checks reads, permissions, CSRF and confirmed gateway/Keycloak logout. Do not run it against team accounts with existing MFA enrollment. It prints no passwords, tokens or OTP secrets. `--account test-user` or `--account test-admin` restricts the run.
 
-Przykładowy alert i widok dla operatora z dostępem do Dockera:
-
-```powershell
-docker compose exec -T telemetry node demo.js
-docker compose exec -T telemetry node alerts.js
-```
-
-Testy i ocena na sztucznym, oznaczonym zbiorze (Node.js 24+):
-
-```powershell
-node --test telemetry/collector.test.js
-node telemetry/evaluate.js
-```
-
-Opis metryk, reguł oraz dalszej walidacji: [M4](etapy/M4-telemetria.md). Wykrywanie jest regułowe i sekwencyjne; zaproponowany Isolation Forest nie jest jeszcze wytrenowany ani wdrożony. Nie jest to zastępstwo kontroli uprawnień.
-
-Źródła konfiguracji: [Keycloak — import realm](https://www.keycloak.org/server/importExport), [Keycloak — proxy](https://www.keycloak.org/server/hostname), [OAuth2-Proxy — opcje](https://oauth2-proxy.github.io/oauth2-proxy/configuration/overview/).
+For temporary troubleshooting, `ZT_OAUTH_DIAGNOSTICS=true` enables standard OAuth startup/error logs when recreating the OAuth container; request and authentication logging remain disabled. Reset it afterward and treat diagnostic logs as sensitive. The gateway uses verified ID-token profile claims (`--skip-claims-from-profile-url=true`); it does not fetch unused groups from UserInfo. API roles still come exclusively from the independently verified access token.

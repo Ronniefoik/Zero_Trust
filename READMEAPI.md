@@ -1,3 +1,76 @@
+# Integrated FastAPI API — Ronnie's handover
+
+The integrated API lives in `zero_trust/`; `local_api.py` is retained as a separate legacy standalone demo. The [architecture](M2-architektura-i-ryzyka.md) is the source of truth for approved contracts and the [stack README](security-telemetry/README.md) contains Docker startup.
+
+## Setup and verification
+
+Python 3.14+:
+
+```sh
+python -m venv .venv
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python -m unittest -v
+```
+
+On Windows use `.venv\Scripts\python` instead. Tests bind ephemeral loopback ports for real HTTPS JWKS and mTLS checks. No external Keycloak is needed for these tests; RSA-signed fixtures exercise the verifier. Actual Keycloak integration was also smoke-tested in a disposable Docker realm; see [validation results](VALIDATION.md).
+
+## API contract
+
+| Method/path | Role | Response |
+|---|---|---|
+| `GET /healthz` | No JWT; requires mTLS | `{"status":"ok","service":"local-business-api"}` |
+| `GET /api/telemetry` | `user` or `admin` | `items`: id, stan, segment, last_check |
+| `GET /api/alerts` | `user` or `admin` | `items`: id, severity, summary, status |
+| `POST /api/alerts/ALT-001/ack` | `admin` | `{"id":"ALT-001","status":"potwierdzony"}` |
+
+Missing/bad JWT: 401. Valid identity without permission: 403. Unknown alert: 404. Errors use `{"error":"..."}`. `GET /openapi.json` provides typed response schemas on the private mTLS listener; interactive docs are disabled. The demo has one in-memory alert, initially `otwarty`; restart resets it. One worker only. Collector-generated alerts are a separate operator resource.
+
+No local password endpoint is enabled in the integrated service. `X-Authenticated-User` and `X-Authenticated-Role` never grant access. Identity comes from an independently verified Bearer access token, not an ID token.
+
+## Configuration and TLS
+
+| Variable | Meaning |
+|---|---|
+| `OIDC_ISSUER` | Exact canonical Keycloak realm URL; default `https://id.localtest.me:8443/realms/zero-trust` |
+| `OIDC_AUDIENCE` | Required API audience; default `zero-trust-api` |
+| `OIDC_JWKS_URL` | Trusted HTTPS signing-key endpoint; Compose uses `https://keycloak:8443/realms/zero-trust/protocol/openid-connect/certs` |
+| `OIDC_CA_FILE` | CA certificate used to verify JWKS HTTPS |
+| `TLS_CERT_FILE`, `TLS_KEY_FILE` | API server certificate/key, with service-name SAN |
+| `TLS_CLIENT_CA` | Separate CA allowed to issue BFF client certificates |
+| `API_BIND_HOST`, `API_PORT` | Bind address/port; Compose uses private `0.0.0.0:8443` |
+| `API_AUDIT_FILE` | JSONL output; Compose uses `/logs/api.jsonl` |
+
+Start through `python -m zero_trust.serve`. It refuses to start without TLS material and requires a client certificate. It disables Uvicorn proxy-header trust so audit peer addresses are actual peers. Do not expose a bare ASGI development listener as the deployed API.
+
+Only BFF receives `bff.key`; API receives the client CA certificate, never its private key. The server CA signs both API and Keycloak/gateway certificates; the client CA signs only the BFF client. Host directory protections and individual read-only mounts are described in the architecture.
+
+## Adam: browser/BFF integration
+
+The supplied BFF is an API bridge, not a finished dashboard. Serve the frontend from the same origin through this bridge; do not add a direct browser-to-API path or store tokens in the frontend.
+
+1. OAuth2-Proxy handles Keycloak redirects and the Secure/HttpOnly session ticket; access/refresh tokens stay in the private Redis session store.
+2. Fetch `GET /session` using same-origin credentials. Keep returned `csrf_token` in memory. The response sets an HttpOnly CSRF cookie; no token from Keycloak is returned.
+3. Fetch `GET /api/telemetry` and `GET /api/alerts` with same-origin credentials.
+4. Acknowledge using `POST /api/alerts/ALT-001/ack`, header `X-CSRF-Token` set to the session value, and same-origin credentials. Browser supplies Origin automatically. No body is required.
+5. Handle 401 as expired/invalid authentication; 403 as insufficient permission or failed CSRF; 502 as backend unavailable. Browser navigation may be redirected to login by the gateway when its session expires. Refresh `/session` after a new login.
+6. Logout with `fetch("/logout", {method: "POST", headers: {"X-CSRF-Token": csrfToken}, credentials: "same-origin"})`. Parse its JSON response and navigate with `window.location.assign(result.redirect_url)`. This fixed server-generated URL clears the gateway cookie and starts Keycloak logout. Never accept a redirect target from user input. Keycloak may require confirmation; complete it to end SSO.
+
+The BFF forwards only explicit API routes and never forwards browser Authorization/cookies to FastAPI. It sets the Bearer token from the sanitized gateway header, sends the trusted correlation ID and client IP, and uses its client certificate. Its TLS client validates the API certificate and never follows upstream redirects. Its own startup needs `BFF_CSRF_SECRET_FILE`, `API_CA_FILE`, `API_CLIENT_CERT`, `API_CLIENT_KEY`; Compose supplies these.
+
+Gateway-only sign-out does not instantly revoke JWTs already issued. Access tokens can remain valid until their five-minute expiry. Do not claim immediate global revocation.
+
+## Fabian and Adrian: acceptance
+
+Automated Python tests cover the JWT/role/CSRF/TLS boundaries and Compose topology. Run Node collector tests as described in the stack README. Repeat the architecture's runtime checklist in the team environment and capture safe evidence; the disposable local run is recorded in VALIDATION.md. Negative token tests should use a valid BFF client certificate to reach the API; otherwise TLS rejection occurs before JWT validation.
+
+Generate startup secrets in a new protected external directory. Existing realm volumes need deliberate migration of client/claim/logout settings. Never commit secrets, disable certificate validation, delete volumes for re-import, or publish the API port to simplify a test.
+
+---
+
+# Legacy standalone API (separate demonstration)
+
+The following instructions apply only to `local_api.py`, its local HMAC sessions and `audytor`/`operator` roles. Its `trusted_gateway` mode is not used by the integrated Keycloak/FastAPI deployment.
+
 # Lokalny API dla Zero Trust
 
 Mały, działający komponent po stronie sieci lokalnej. API uruchamia się tylko na `127.0.0.1`, wymaga HTTPS, sprawdza krótką sesję i uprawnienia do każdej operacji oraz zapisuje zdarzenia audytowe w formacie JSON Lines.

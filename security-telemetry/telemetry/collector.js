@@ -78,7 +78,9 @@ function tail(file,handler){
 function start(){
   const secret=fs.readFileSync(process.env.ZT_INGEST_SECRET_FILE,'utf8').trim();if(secret.length<32)throw Error('ingest secret too short');
   const db=new Store(process.env.ZT_DB||'/data/events.sqlite'),dir=process.env.ZT_LOG_DIR||'/logs';
-  const poll=[tail(path.join(dir,'proxy/access.jsonl'),s=>db.insert(JSON.parse(s),'proxy')),tail(path.join(dir,'idp/keycloak.log'),s=>{const e=parseIdp(s);if(e)db.insert(e,'idp');})];
+  const poll=[tail(path.join(dir,'proxy/access.jsonl'),s=>db.insert(JSON.parse(s),'proxy')),tail(path.join(dir,'idp/keycloak.log'),s=>{const e=parseIdp(s);if(e)db.insert(e,'idp');}),
+    tail(path.join(dir,'api/api.jsonl'),s=>db.insert(JSON.parse(s),'api')),
+    tail(path.join(dir,'application/application.jsonl'),s=>db.insert(JSON.parse(s),'application'))];
   setInterval(()=>poll.forEach(f=>f()),2000).unref();
   http.createServer((req,res)=>{
     res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');

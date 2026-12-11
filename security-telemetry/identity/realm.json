@@ -1,24 +1,125 @@
 {
- "realm":"zero-trust", "enabled":true, "registrationAllowed":false,
- "sslRequired":"external", "accessTokenLifespan":300,
- "ssoSessionIdleTimeout":900, "ssoSessionMaxLifespan":3600,
- "revokeRefreshToken":true, "refreshTokenMaxReuse":0,
- "eventsEnabled":true, "eventsListeners":["jboss-logging"],
- "enabledEventTypes":["LOGIN","LOGIN_ERROR","LOGOUT","LOGOUT_ERROR","UPDATE_TOTP","UPDATE_TOTP_ERROR"],
- "roles":{"realm":[{"name":"user"},{"name":"admin"}]},
- "clients":[{"clientId":"zero-trust-gateway", "enabled":true,
-   "protocol":"openid-connect", "publicClient":false,
-   "clientAuthenticatorType":"client-secret", "secret":"${ZT_CLIENT_SECRET}",
-   "standardFlowEnabled":true,"directAccessGrantsEnabled":false,
-   "redirectUris":["https://id.localtest.me:8443/oauth2/callback"],
-   "webOrigins":["https://id.localtest.me:8443"],
-   "attributes":{"pkce.code.challenge.method":"S256"},
-   "protocolMappers":[
-     {"name":"api-audience","protocol":"openid-connect","protocolMapper":"oidc-audience-mapper","consentRequired":false,"config":{"included.custom.audience":"zero-trust-api","access.token.claim":"true","id.token.claim":"false"}},
-     {"name":"realm-roles","protocol":"openid-connect","protocolMapper":"oidc-usermodel-realm-role-mapper","consentRequired":false,"config":{"multivalued":"true","user.attribute":"foo","claim.name":"roles","jsonType.label":"String","access.token.claim":"true","id.token.claim":"false","userinfo.token.claim":"false"}}
-   ]}],
- "users":[
-   {"username":"test-user","enabled":true,"emailVerified":true,"email":"test-user@example.invalid","realmRoles":["user"],"requiredActions":["CONFIGURE_TOTP"],"credentials":[{"type":"password","value":"${ZT_USER_PASSWORD}","temporary":false}]},
-   {"username":"test-admin","enabled":true,"emailVerified":true,"email":"test-admin@example.invalid","realmRoles":["user","admin"],"requiredActions":["CONFIGURE_TOTP"],"credentials":[{"type":"password","value":"${ZT_ADMIN_PASSWORD}","temporary":false}]}
- ]
+  "realm": "zero-trust",
+  "enabled": true,
+  "registrationAllowed": false,
+  "sslRequired": "external",
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 900,
+  "ssoSessionMaxLifespan": 3600,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+  "eventsEnabled": true,
+  "eventsListeners": [
+    "jboss-logging"
+  ],
+  "enabledEventTypes": [
+    "LOGIN",
+    "LOGIN_ERROR",
+    "LOGOUT",
+    "LOGOUT_ERROR",
+    "UPDATE_TOTP",
+    "UPDATE_TOTP_ERROR"
+  ],
+  "roles": {
+    "realm": [
+      {
+        "name": "user"
+      },
+      {
+        "name": "admin"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "zero-trust-gateway",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${ZT_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "https://id.localtest.me:8443/oauth2/callback"
+      ],
+      "webOrigins": [
+        "https://id.localtest.me:8443"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "https://id.localtest.me:8443/"
+      },
+      "protocolMappers": [
+        {
+          "name": "api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "zero-trust-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "realm-roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "user.attribute": "foo",
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "test-user",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "test-user@example.invalid",
+      "realmRoles": [
+        "user"
+      ],
+      "requiredActions": [
+        "CONFIGURE_TOTP"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${ZT_USER_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "test-admin",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "test-admin@example.invalid",
+      "realmRoles": [
+        "user",
+        "admin"
+      ],
+      "requiredActions": [
+        "CONFIGURE_TOTP"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${ZT_ADMIN_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    }
+  ],
+  "defaultSignatureAlgorithm": "RS256"
 }

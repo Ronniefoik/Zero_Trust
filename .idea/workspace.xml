@@ -4,9 +4,19 @@
     <option name="autoReloadType" value="ALL" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="b68dfa1d-e2a1-4a62-abec-112f7cb4b5c3" name="Changes" comment="podzial na role i zaktualizowanie planu">
+    <list default="true" id="b68dfa1d-e2a1-4a62-abec-112f7cb4b5c3" name="Changes" comment="Seba 1">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/local_api.py" beforeDir="false" afterPath="$PROJECT_DIR$/local_api.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/M2-architektura-i-ryzyka.md" beforeDir="false" afterPath="$PROJECT_DIR$/M2-architektura-i-ryzyka.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/READMEAPI.md" beforeDir="false" afterPath="$PROJECT_DIR$/READMEAPI.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/security-telemetry/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/security-telemetry/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/security-telemetry/compose.yml" beforeDir="false" afterPath="$PROJECT_DIR$/security-telemetry/compose.yml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/security-telemetry/gateway/nginx.conf" beforeDir="false" afterPath="$PROJECT_DIR$/security-telemetry/gateway/nginx.conf" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/security-telemetry/gateway/oauth-start.sh" beforeDir="false" afterPath="$PROJECT_DIR$/security-telemetry/gateway/oauth-start.sh" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/security-telemetry/identity/realm.json" beforeDir="false" afterPath="$PROJECT_DIR$/security-telemetry/identity/realm.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/security-telemetry/setup.ps1" beforeDir="false" afterPath="$PROJECT_DIR$/security-telemetry/setup.ps1" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/security-telemetry/telemetry/collector.js" beforeDir="false" afterPath="$PROJECT_DIR$/security-telemetry/telemetry/collector.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/security-telemetry/telemetry/collector.test.js" beforeDir="false" afterPath="$PROJECT_DIR$/security-telemetry/telemetry/collector.test.js" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -44,23 +54,23 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.0438889026677667" />
-      <entry key="MS500" value="1.5532907424312992" />
-      <entry key="S2" value="3.0896103085415763" />
-      <entry key="S5" value="6.557834066228374" />
-      <entry key="S10" value="10.339722130484" />
-      <entry key="S30" value="19.11496925205438" />
-      <entry key="S60" value="31.672810292846695" />
-      <entry key="M2" value="54.28310773259973" />
-      <entry key="M5" value="130.21123540102695" />
-      <entry key="M10" value="234.11917600532684" />
-      <entry key="M15" value="301.4759855643639" />
-      <entry key="M30" value="403.1559212385439" />
-      <entry key="H1" value="474.14611830448" />
-      <entry key="H2" value="516.683890345435" />
-      <entry key="H4" value="540.0601289203336" />
-      <entry key="D1" value="560.729240315508" />
-      <entry key="W1" value="564.3870212548425" />
+      <entry key="MS100" value="1.0094097535170905" />
+      <entry key="MS500" value="1.5788318713984013" />
+      <entry key="S2" value="2.8661338362644564" />
+      <entry key="S5" value="3.467032749935818" />
+      <entry key="S10" value="3.7178857276453203" />
+      <entry key="S30" value="3.90222905111822" />
+      <entry key="S60" value="3.9506586086433555" />
+      <entry key="M2" value="4.0182947906966335" />
+      <entry key="M5" value="7.632983352938492" />
+      <entry key="M10" value="20.37516463313947" />
+      <entry key="M15" value="33.623727618323024" />
+      <entry key="M30" value="88.46656402278484" />
+      <entry key="H1" value="210.86731024058503" />
+      <entry key="H2" value="358.9146991993736" />
+      <entry key="H4" value="477.19729587540013" />
+      <entry key="D1" value="609.8451532689588" />
+      <entry key="W1" value="636.4442764086219" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -82,23 +92,23 @@
       <entry key="W1" value="0.0" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.9875790787027984" />
-      <entry key="MS500" value="1.536157292111641" />
-      <entry key="S2" value="3.075750695810747" />
-      <entry key="S5" value="6.542426812042288" />
-      <entry key="S10" value="10.327946168382043" />
-      <entry key="S30" value="19.109239671484808" />
-      <entry key="S60" value="31.669170798141963" />
-      <entry key="M2" value="54.28063278637132" />
-      <entry key="M5" value="130.20925508431014" />
-      <entry key="M10" value="234.11728136467755" />
-      <entry key="M15" value="301.4741985220923" />
-      <entry key="M30" value="403.1545260708527" />
-      <entry key="H1" value="474.1452099626032" />
-      <entry key="H2" value="516.6833666358365" />
-      <entry key="H4" value="540.0598470070801" />
-      <entry key="D1" value="560.7291902846061" />
-      <entry key="W1" value="564.387014029364" />
+      <entry key="MS100" value="0.9817441701806717" />
+      <entry key="MS500" value="1.5693037562787424" />
+      <entry key="S2" value="2.861517539072474" />
+      <entry key="S5" value="3.4647689616227058" />
+      <entry key="S10" value="3.7166667229993786" />
+      <entry key="S30" value="3.9018013764830624" />
+      <entry key="S60" value="3.9504419679222083" />
+      <entry key="M2" value="4.01818436674703" />
+      <entry key="M5" value="7.632892006981422" />
+      <entry key="M10" value="20.375035010575534" />
+      <entry key="M15" value="33.623578620331486" />
+      <entry key="M30" value="88.4663199237585" />
+      <entry key="H1" value="210.86695626928588" />
+      <entry key="H2" value="358.9143672135476" />
+      <entry key="H4" value="477.1970647210187" />
+      <entry key="D1" value="609.8451021627243" />
+      <entry key="W1" value="636.4442687412833" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -149,7 +159,7 @@
       <workItem from="1795965089711" duration="231000" />
       <workItem from="1795965327149" duration="1637000" />
       <workItem from="1796993343524" duration="24000" />
-      <workItem from="1796993412466" duration="1359000" />
+      <workItem from="1796993412466" duration="4407000" />
     </task>
     <task id="LOCAL-00001" summary="add readme">
       <option name="closed" value="true" />
@@ -183,7 +193,15 @@
       <option name="project" value="LOCAL" />
       <updated>1795967208026</updated>
     </task>
-    <option name="localTasksCounter" value="5" />
+    <task id="LOCAL-00005" summary="Seba 1">
+      <option name="closed" value="true" />
+      <created>1796998083866</created>
+      <option name="number" value="00005" />
+      <option name="presentableId" value="LOCAL-00005" />
+      <option name="project" value="LOCAL" />
+      <updated>1796998083866</updated>
+    </task>
+    <option name="localTasksCounter" value="6" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -210,6 +228,7 @@
     <MESSAGE value="add M2 arichtektura i ryzka" />
     <MESSAGE value="add" />
     <MESSAGE value="podzial na role i zaktualizowanie planu" />
-    <option name="LAST_COMMIT_MESSAGE" value="podzial na role i zaktualizowanie planu" />
+    <MESSAGE value="Seba 1" />
+    <option name="LAST_COMMIT_MESSAGE" value="Seba 1" />
   </component>
 </project>
