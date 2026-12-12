@@ -90,3 +90,83 @@ test('collects mounted API and BFF JSONL files without HTTP bridges',async()=>{
     fs.rmSync(dir,{recursive:true,force:true});
   }
 });
+
+test('persistent file cursors survive restart, partial lines and rotation',()=>{
+  const {tail}=require('./collector');
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'zt-cursors-')),file=path.join(dir,'source.jsonl'),dbFile=path.join(dir,'events.sqlite');
+  const event=(user)=>JSON.stringify({service:'idp',event_type:'login_error',user_id:user,source_ip:'192.0.2.55'});
+  let store=new Store(dbFile);
+  try{
+    fs.writeFileSync(file,event('u1')+'\n'+event('u2').slice(0,20));
+    tail(file,JSON.parse,store,'idp')();
+    assert.equal(store.db.prepare('SELECT count(*) AS n FROM events').get().n,1);
+    store.close();store=new Store(dbFile);
+    let poll=tail(file,JSON.parse,store,'idp');poll();
+    assert.equal(store.db.prepare('SELECT count(*) AS n FROM events').get().n,1);
+    fs.appendFileSync(file,event('u2').slice(20)+'\n');poll();
+    assert.equal(store.db.prepare('SELECT count(*) AS n FROM events').get().n,2);
+    // Same inode, same length rewrite: the checkpoint anchor detects truncation/regrowth.
+    fs.writeFileSync(file,event('u3')+'\n'+event('u4')+'\n');poll();
+    assert.equal(store.db.prepare('SELECT count(*) AS n FROM events').get().n,4);
+    fs.renameSync(file,file+'.1');fs.writeFileSync(file,event('u5')+'\n');poll();
+    assert.equal(store.db.prepare('SELECT count(*) AS n FROM events').get().n,5);
+    store.close();store=new Store(dbFile);tail(file,JSON.parse,store,'idp')();
+    assert.equal(store.db.prepare('SELECT count(*) AS n FROM events').get().n,5);
+  }finally{store.close();fs.rmSync(dir,{recursive:true,force:true});}
+});
+
+test('file cursor rolls back when storing an event fails',()=>{
+  const {tail}=require('./collector');
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'zt-cursor-fail-')),file=path.join(dir,'source.jsonl');
+  const store=new Store(path.join(dir,'db.sqlite'));
+  try{
+    fs.writeFileSync(file,JSON.stringify({service:'api',event_type:'request'})+'\n');
+    const insert=store.insert.bind(store);store.insert=()=>{throw Error('simulated database failure');};
+    tail(file,JSON.parse,store,'api')();
+    assert.equal(store.db.prepare('SELECT count(*) AS n FROM file_offsets').get().n,0);
+    store.insert=insert;tail(file,JSON.parse,store,'api')();
+    assert.equal(store.db.prepare('SELECT count(*) AS n FROM events').get().n,1);
+  }finally{store.close();fs.rmSync(dir,{recursive:true,force:true});}
+});
+
+test('IdP missing identity is null and available username is pseudonymized',()=>{
+  const line=message=>JSON.stringify({loggerName:'org.keycloak.events',message});
+  assert.equal(parseIdp(line('type="LOGIN_ERROR", userId="null", ipAddress="192.0.2.1"')).user_id,null);
+  const parsed=parseIdp(line('type="LOGIN_ERROR", userId="null", username="private-user", ipAddress="192.0.2.1"'));
+  assert.ok(parsed.user_id.startsWith('login:'));assert.ok(!JSON.stringify(parsed).includes('private-user'));
+});
+
+test('legacy database requires explicit cursor migration without deleting events',()=>{
+  const {spawnSync}=require('node:child_process');
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'zt-migrate-')),file=path.join(dir,'api','api.jsonl'),dbFile=path.join(dir,'events.sqlite');
+  fs.mkdirSync(path.dirname(file));fs.writeFileSync(file,JSON.stringify({service:'api',event_type:'request'})+'\n');
+  fs.writeFileSync(path.join(dir,'secret'),'s'.repeat(48));
+  let store=new Store(dbFile);
+  try{
+    store.insert({service:'api',event_type:'request'});
+    store.db.exec('DROP TABLE file_offsets');store.close();store=new Store(dbFile);
+    assert.ok(store.db.prepare("SELECT value FROM metadata WHERE key='cursor_migration_required'").get());
+    store.close();store=null;
+    const env={...process.env,ZT_DB:dbFile,ZT_LOG_DIR:dir,ZT_INGEST_SECRET_FILE:path.join(dir,'secret')};
+    const blocked=spawnSync(process.execPath,[path.join(__dirname,'collector.js')],{env,encoding:'utf8'});
+    assert.notEqual(blocked.status,0);assert.ok(blocked.stderr.includes('CURSOR_MIGRATION_REQUIRED'));
+    const migrated=spawnSync(process.execPath,[path.join(__dirname,'collector.js'),'--baseline-cursors'],{env,encoding:'utf8'});
+    assert.equal(migrated.status,0,migrated.stderr);
+    store=new Store(dbFile);
+    require('./collector').tail(file,JSON.parse,store,'api')();
+    assert.equal(store.db.prepare('SELECT count(*) n FROM events').get().n,1);
+    fs.appendFileSync(file,JSON.stringify({service:'api',event_type:'new_request'})+'\n');
+    require('./collector').tail(file,JSON.parse,store,'api')();
+    assert.equal(store.db.prepare('SELECT count(*) n FROM events').get().n,2);
+  }finally{if(store)store.close();fs.rmSync(dir,{recursive:true,force:true});}
+});
+
+test('invalid source timestamp remains distinguishable from receipt time',()=>{
+  const store=new Store(':memory:');
+  try{
+    const invalid=store.insert({service:'idp',event_type:'login_error',timestamp:'invalid',source_ip:'192.0.2.1'});
+    const valid=store.insert({service:'idp',event_type:'login_error',timestamp:'2026-12-12T10:00:00Z',source_ip:'192.0.2.1'});
+    assert.equal(invalid.timestamp_valid,0);assert.equal(valid.timestamp_valid,1);
+    assert.equal(store.db.prepare('SELECT timestamp_valid FROM events ORDER BY id LIMIT 1').get().timestamp_valid,0);
+  }finally{store.close();}
+});

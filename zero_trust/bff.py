@@ -114,6 +114,14 @@ def create_app(client=None, secret=None, audit_file=None):
     async def alerts(request: Request):
         return await forward(request, "/api/alerts")
 
+    @app.get('/api/security-alerts')
+    async def security_alerts(request: Request):
+        return await forward(request, '/api/security-alerts')
+
+    @app.get('/api/metrics')
+    async def metrics(request: Request):
+        return await forward(request, '/api/metrics')
+
     @app.post("/api/alerts/{alert_id}/ack")
     async def acknowledge(alert_id: str, request: Request):
         if alert_id != "ALT-001":

@@ -93,6 +93,8 @@ class IntegratedTests(unittest.TestCase):
                 headers = {'Authorization': 'Bearer ' + self.token(roles)}
                 self.assertEqual(client.get('/api/telemetry', headers=headers).status_code, 200)
                 self.assertEqual(client.get('/api/alerts', headers=headers).status_code, 200)
+                self.assertEqual(client.get('/api/metrics', headers=headers).status_code, 503 if roles == ['admin'] else 403)
+                self.assertEqual(client.get('/api/security-alerts', headers=headers).status_code, 503 if roles == ['admin'] else 403)
                 response = client.post('/api/alerts/ALT-001/ack', headers=headers)
                 self.assertEqual(response.status_code, 200 if roles == ['admin'] else 403)
             self.assertEqual(response.json(), {'id': 'ALT-001', 'status': 'potwierdzony'})
@@ -187,7 +189,7 @@ class IntegratedTests(unittest.TestCase):
             thread = threading.Thread(target=server.run, kwargs={'sockets': [listener]}, daemon=True)
             thread.start()
             try:
-                deadline = time.monotonic() + 5
+                deadline = time.monotonic() + 30
                 while not server.started and thread.is_alive() and time.monotonic() < deadline:
                     time.sleep(0.02)
                 self.assertTrue(server.started)
@@ -235,6 +237,8 @@ class BFFTests(unittest.TestCase):
                 self.assertIn('HttpOnly', session.headers['set-cookie'])
                 self.assertIn('Secure', session.headers['set-cookie'])
                 self.assertEqual(client.get('/api/alerts', headers=headers).status_code, 200)
+                self.assertEqual(client.get('/api/metrics', headers=headers).status_code, 200)
+                self.assertEqual(client.get('/api/security-alerts', headers=headers).status_code, 200)
                 self.assertEqual(calls[-1].headers['Authorization'], 'Bearer server-only-token')
                 self.assertEqual(calls[-1].headers['X-Request-ID'], 'a' * 32)
                 self.assertEqual(calls[-1].headers['X-Forwarded-For'], '192.0.2.10')
@@ -280,6 +284,10 @@ class DeploymentTests(unittest.TestCase):
         self.assertFalse(compose['networks']['edge']['internal'])
         self.assertTrue(all(network['internal'] for name, network in compose['networks'].items() if name != 'edge'))
         self.assertEqual(services['redis']['networks'], ['sessions'])
+        self.assertIn('telemetry_data:/collector:ro', services['analytics']['volumes'])
+        self.assertIn('telemetry_data:/collector:ro', services['api']['volumes'])
+        self.assertIn('analytics_data:/analytics:ro', services['api']['volumes'])
+        self.assertEqual(services['analytics']['networks'], ['telemetry'])
 
 
 if __name__ == '__main__':

@@ -1,6 +1,9 @@
 """Private resource server. Production entrypoint is zero_trust.serve (mandatory mTLS)."""
 
 import ipaddress
+import json
+from pathlib import Path
+import sqlite3
 import threading
 from typing import Literal
 
@@ -13,6 +16,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .audit import AuditLog, request_id, utc_now
 from .auth import Settings, TokenVerifier
+from .security_data import SecurityData
 
 
 class TelemetryItem(BaseModel):
@@ -42,6 +46,24 @@ class AcknowledgeResponse(BaseModel):
     status: Literal["potwierdzony"]
 
 
+class SecurityAlert(BaseModel):
+    id: str
+    timestamp: str
+    source: Literal['rule', 'ml']
+    detector: str
+    subject: str
+    description: str
+    severity: Literal['warning']
+    status: Literal['otwarty']
+    score: float | None
+    features: dict[str, int] | None
+    model_version: str | None
+
+
+class SecurityAlertsResponse(BaseModel):
+    items: list[SecurityAlert]
+
+
 def create_app(settings=None, verifier=None):
     settings = settings or Settings.from_env()
     verifier = verifier or TokenVerifier(settings)
@@ -50,6 +72,7 @@ def create_app(settings=None, verifier=None):
     app.state.alert_status = "otwarty"
     lock = threading.Lock()
     bearer = HTTPBearer(auto_error=False)
+    security_data = SecurityData(settings.collector_db, settings.analytics_db)
 
     @app.exception_handler(StarletteHTTPException)
     async def api_error(_request, exc):
@@ -84,7 +107,7 @@ def create_app(settings=None, verifier=None):
             except (jwt.PyJWTError, ValueError, TypeError):
                 raise HTTPException(401, "invalid_or_expired_token", headers={"WWW-Authenticate": "Bearer"}) from None
             request.state.principal = principal
-            allowed = {"admin"} if required == "alerts:ack" else {"user", "admin"}
+            allowed = {"admin"} if required in {"alerts:ack", "security:read"} else {"user", "admin"}
             if not principal.roles & allowed:
                 raise HTTPException(403, "insufficient_scope")
             return principal
@@ -96,8 +119,19 @@ def create_app(settings=None, verifier=None):
 
     @app.get("/api/telemetry", response_model=TelemetryResponse, dependencies=[Depends(permission("telemetry:read"))])
     def telemetry(request: Request):
+        try:
+            path = Path(settings.telemetry_file)
+            if path.stat().st_size > 1024 * 1024:
+                raise ValueError('Za duży plik telemetrii')
+            data = json.loads(path.read_text(encoding='utf-8'))
+            result = TelemetryResponse.model_validate({'items': [
+                {'id': row['id'], 'stan': row['status'], 'segment': row['segment'], 'last_check': utc_now()}
+                for row in data['items']
+            ]})
+        except (OSError, ValueError, KeyError, TypeError):
+            raise HTTPException(503, 'local_telemetry_unavailable') from None
         request.state.event_type = "telemetry_read"
-        return {"items": [{"id": "local-api-01", "stan": "działa", "segment": "lokalny", "last_check": utc_now()}]}
+        return result
 
     @app.get("/api/alerts", response_model=AlertsResponse, dependencies=[Depends(permission("alerts:read"))])
     def alerts(request: Request):
@@ -114,5 +148,23 @@ def create_app(settings=None, verifier=None):
             app.state.alert_status = "potwierdzony"
         request.state.event_type = "alert_acknowledged"
         return {"id": "ALT-001", "status": "potwierdzony"}
+
+    @app.get('/api/security-alerts', response_model=SecurityAlertsResponse, dependencies=[Depends(permission('security:read'))])
+    def security_alerts(request: Request):
+        try:
+            result = security_data.alerts()
+        except (sqlite3.Error, OSError, ValueError, TypeError, IndexError):
+            raise HTTPException(503, 'analytics_unavailable') from None
+        request.state.event_type = 'security_alerts_read'
+        return result
+
+    @app.get('/api/metrics', dependencies=[Depends(permission('security:read'))])
+    def metrics(request: Request):
+        try:
+            result = security_data.metrics()
+        except (sqlite3.Error, OSError, ValueError, TypeError, IndexError):
+            raise HTTPException(503, 'analytics_unavailable') from None
+        request.state.event_type = 'metrics_read'
+        return result
 
     return app

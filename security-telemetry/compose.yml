@@ -6,12 +6,13 @@ x-python: &python
 services:
   volume-init:
     image: alpine:3.22
-    command: ["sh", "-c", "chown -R 1000:0 /keycloak /identity && chown -R 10001:10001 /api /application"]
+    command: ["sh", "-c", "chown -R 1000:0 /keycloak /identity && chown -R 10001:10001 /api /application /analytics"]
     volumes:
       - keycloak_data:/keycloak
       - identity_logs:/identity
       - api_logs:/api
       - application_logs:/application
+      - analytics_data:/analytics
     networks: [identity]
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.2
@@ -87,12 +88,16 @@ services:
       TLS_KEY_FILE: /run/tls/api.key
       TLS_CLIENT_CA: /run/tls/client-ca.crt
       API_AUDIT_FILE: /logs/api.jsonl
+      COLLECTOR_DB: /collector/events.sqlite
+      ANALYTICS_DB: /analytics/ml.sqlite
     volumes:
       - ${ZT_SECRETS_DIR}/api.crt:/run/tls/api.crt:ro
       - ${ZT_SECRETS_DIR}/api.key:/run/tls/api.key:ro
       - ${ZT_SECRETS_DIR}/server-ca.crt:/run/tls/server-ca.crt:ro
       - ${ZT_SECRETS_DIR}/client-ca.crt:/run/tls/client-ca.crt:ro
       - api_logs:/logs
+      - telemetry_data:/collector:ro
+      - analytics_data:/analytics:ro
     networks: [api, identity]
     depends_on:
       volume-init:
@@ -137,6 +142,22 @@ services:
       - application_logs:/logs/application:ro
     networks: [telemetry]
     restart: unless-stopped
+  analytics:
+    <<: *python
+    command: ["python", "-m", "zero_trust.analytics_worker"]
+    environment:
+      COLLECTOR_DB: /collector/events.sqlite
+      ANALYTICS_DB: /analytics/ml.sqlite
+      ML_THRESHOLD: "0.65"
+    volumes:
+      - telemetry_data:/collector:ro
+      - analytics_data:/analytics
+    networks: [telemetry]
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
+      telemetry:
+        condition: service_started
 networks:
   edge:
     # Host-facing bridge: internal-only bridges suppress publishing in Docker 29.
@@ -158,3 +179,4 @@ volumes:
   api_logs:
   application_logs:
   telemetry_data:
+  analytics_data:

@@ -1,3 +1,7 @@
+## Rozszerzenie M4 — analityka ML
+
+Aktualna instrukcja po polsku: [README projektu](../README.md#telemetria-analityka-ml-i-alerty--m4). Usługa `analytics` uruchamia się przez ten sam Compose, czyta bazę kolektora tylko do odczytu i zapisuje osobną bazę ML. FastAPI udostępnia `/api/security-alerts` oraz `/api/metrics` wyłącznie dla `admin`. Pierwsza aktualizacja starej bazy może wymagać jawnej migracji pozycji odczytu (`CURSOR_MIGRATION_REQUIRED`); procedura jest w głównym README. Nie usuwaj istniejących wolumenów.
+
 # Security and telemetry — local integration
 
 The approved architecture is [the project architecture](../M2-architektura-i-ryzyka.md). The stack now includes Keycloak, Nginx/OAuth2-Proxy with Redis session storage, a server-side BFF bridge, the FastAPI resource server and the existing SQLite/rule collector. Adam's dashboard UI is still to be connected. Existing `etapy/` notes describe the earlier preparation stage; use the architecture and this README for current configuration.
@@ -47,9 +51,9 @@ docker compose -f security-telemetry/compose.yml exec -T telemetry node demo.js
 docker compose -f security-telemetry/compose.yml exec -T telemetry node alerts.js
 ```
 
-The collector's security alerts are distinct from the API's fixed `ALT-001` demo resource. Collector evaluation uses synthetic cases and rule detection, not trained ML. JSONL restart replay, missing retention and queue durability remain limitations. The collector has no public dashboard or host ingestion port.
+Central security alerts remain distinct from the fixed `ALT-001` demo resource. `evaluate.js` evaluates the existing rules; the Python analytics service adds Gaussian Naive Bayes with its own disjoint synthetic validation set. File cursors now survive restarts. Retention and durable producer delivery remain limitations. The collector has no host ingestion port; API admin-only views expose central alerts and ML metrics.
 
-A disposable Docker smoke test verified startup, both-role Keycloak/TOTP login, API permissions, CSRF, confirmed logout, real source collection and mTLS. See [validation results](../VALIDATION.md). Repeat acceptance in the team environment; expiry/recovery and UI behavior still need review. See the architecture checklist and [API handover](../READMEAPI.md).
+Disposable Docker smoke tests verify startup, both-role Keycloak/TOTP login, API permissions, CSRF, confirmed logout, real source collection and mTLS; the ML extension is covered by the new M4 validation report. See [validation results](../VALIDATION.md). Repeat acceptance in the team environment; expiry/recovery and UI behavior still need review. See the architecture checklist and [API handover](../READMEAPI.md).
 
 Configuration references: [Keycloak access-token verification and JWKS](https://www.keycloak.org/securing-apps/oidc-layers), [Keycloak event logging](https://github.com/keycloak/keycloak/blob/main/docs/documentation/server_admin/topics/events/login.adoc), [OAuth2-Proxy upstream/session settings](https://oauth2-proxy.github.io/oauth2-proxy/configuration/overview/). Successful Keycloak events are explicitly logged at INFO so the collector can receive them; default success-event DEBUG logging would omit them from ordinary server logs.
 

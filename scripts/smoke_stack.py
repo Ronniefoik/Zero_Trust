@@ -93,7 +93,22 @@ def login(client, origin, username, password, otp_file):
     raise RuntimeError('OIDC flow did not finish in eight form submissions')
 
 
-def run(directory, account=None):
+def generate_failures(context, origin):
+    with httpx.Client(verify=context, trust_env=False, follow_redirects=True, timeout=10) as client:
+        response = client.get(origin + '/oauth2/start?rd=%2F')
+        for _ in range(5):
+            form = next((f for f in Forms(response.text).forms if 'username' in f['fields']), None)
+            if not form:
+                raise RuntimeError('No login form for disposable ML failure scenario')
+            action = urljoin(str(response.url), form['action'])
+            if not action.startswith(origin + '/'):
+                raise RuntimeError('Untrusted failure-scenario form')
+            form['fields'].update(username='ml-smoke-nonexistent', password='intentionally-invalid-smoke-password')
+            response = client.post(action, data=form['fields'])
+    print('Generated five real Keycloak login failures for ML validation')
+
+
+def run(directory, account=None, check_analytics=False):
     directory = Path(directory)
     origin = 'https://id.localtest.me:8443'
     context = ssl.create_default_context(cafile=directory / 'server-ca.crt')
@@ -108,6 +123,8 @@ def run(directory, account=None):
             if time.monotonic() >= deadline:
                 raise RuntimeError('Gateway did not become ready in 45 seconds')
             time.sleep(0.5)
+    if check_analytics:
+        generate_failures(context, origin)
     for username, password_file, expected in [('test-user', 'user_password', 403), ('test-admin', 'operator_password', 200)]:
         if account and username != account:
             continue
@@ -117,6 +134,30 @@ def run(directory, account=None):
                 response = client.get(origin + path)
                 if response.status_code != 200 or 'items' not in response.json():
                     raise RuntimeError(f'{username}: read failed with HTTP {response.status_code}')
+            if check_analytics:
+                for path in ('/api/metrics', '/api/security-alerts'):
+                    deadline = time.monotonic() + 30
+                    while True:
+                        response = client.get(origin + path)
+                        if response.status_code != 503 or time.monotonic() >= deadline:
+                            break
+                        time.sleep(1)
+                    wanted = 200 if username == 'test-admin' else 403
+                    if response.status_code != wanted:
+                        raise RuntimeError(f'{username}: analytics endpoint expected {wanted}, got {response.status_code}')
+                if username == 'test-admin':
+                    deadline = time.monotonic() + 15
+                    while True:
+                        alerts = client.get(origin + '/api/security-alerts').json().get('items', [])
+                        if {'rule', 'ml'} <= {a['source'] for a in alerts}:
+                            break
+                        if time.monotonic() >= deadline:
+                            raise RuntimeError('Real login failures did not produce both rule and ML alerts')
+                        time.sleep(1)
+                    metrics = client.get(origin + '/api/metrics').json()
+                    if metrics['detection_quality']['threshold'] != 0.65:
+                        raise RuntimeError('Runtime and evaluation thresholds differ')
+                print(f'{username}: analytics permissions and central alert views passed')
             session = client.get(origin + '/session')
             csrf = session.json()['csrf_token']
             response = client.post(origin + '/api/alerts/ALT-001/ack', headers={'Origin': origin, 'X-CSRF-Token': csrf})
@@ -148,6 +189,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--secrets-directory', required=True)
     parser.add_argument('--account', choices=['test-user', 'test-admin'])
+    parser.add_argument('--check-analytics', action='store_true', help='Generate login failures and check admin-only rule/ML views')
     parser.add_argument('--disposable-realm', required=True, action='store_true', help='Confirm the realm and accounts are disposable; enrolls MFA')
     args = parser.parse_args()
-    run(args.secrets_directory, args.account)
+    run(args.secrets_directory, args.account, args.check_analytics)

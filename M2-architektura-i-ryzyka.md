@@ -1,99 +1,148 @@
-# Zero Trust architecture — approved local MVP
+# M2 — architektura Zero Trust i ryzyka lokalnego prototypu
 
-Decision baseline: 11 December 2026. **Security dashboard, Keycloak, FastAPI, local Docker first.** This describes the implemented configuration and remaining runtime acceptance work; it is not evidence that the full stack has passed acceptance.
+Stan decyzji: 12 grudnia 2026 r. **Panel bezpieczeństwa, Keycloak, FastAPI i najpierw lokalne uruchomienie w Dockerze.** Dokument opisuje zaimplementowaną konfigurację i pozostałe czynności odbiorowe; nie stanowi potwierdzenia pełnego odbioru systemu w środowisku zespołu.
 
-## Components and trust boundaries
+## Komponenty i granice zaufania
 
 ```mermaid
 flowchart LR
-    Browser[Browser] -->|HTTPS :8443| Gateway[Nginx]
-    Gateway --> OAuth[OAuth2-Proxy]
-    OAuth <-->|OIDC Code + PKCE| Keycloak[Keycloak]
-    OAuth --> Redis[Redis session store]
-    OAuth --> BFF[Frontend / BFF bridge]
-    BFF -->|HTTPS + mTLS + user access token| API[FastAPI]
-    API -->|HTTPS JWKS, server CA verification| Keycloak
-    Keycloak -. JSONL .-> Collector[SQLite collector / rule alerts]
+    Browser[Przeglądarka] -->|HTTPS :8443| Gateway[Nginx — brama dostępu]
+    Gateway --> OAuth[OAuth2-Proxy — kontrola sesji]
+    OAuth <-->|OIDC Code + PKCE| Keycloak[Keycloak — tożsamość]
+    OAuth --> Redis[Redis — magazyn sesji]
+    OAuth --> BFF[Interfejs / pośrednik BFF]
+    BFF -->|HTTPS + mTLS + token użytkownika| API[FastAPI]
+    API -->|HTTPS JWKS i weryfikacja certyfikatu| Keycloak
+    Keycloak -. JSONL .-> Collector[Kolektor SQLite / alerty regułowe]
     Gateway -. JSONL .-> Collector
     BFF -. JSONL .-> Collector
     API -. JSONL .-> Collector
+    Collector -->|Odczyt bazy zdarzeń| ML[Python — Gaussian Naive Bayes]
+    ML --> DBML[SQLite — alerty ML i postęp]
+    API -->|Odczyt centralnych alertów| Collector
+    API -->|Odczyt alertów ML i metryk| DBML
 ```
 
-| Boundary/network | Members | Purpose |
+| Granica / sieć | Uczestnicy | Przeznaczenie |
 |---|---|---|
-| `edge` | Nginx, OAuth2-Proxy, Keycloak | Browser ingress and OIDC routing |
-| `application` | OAuth2-Proxy, BFF | Authenticated application ingress |
-| `api` | BFF, FastAPI | Private business requests protected by mTLS |
-| `identity` | FastAPI, Keycloak, one-shot volume initializer | API access to public signing keys |
-| `sessions` | OAuth2-Proxy, Redis | Password-protected server-side sessions; no host port |
-| `telemetry` | Collector | Operator-only collector; source logs mounted read-only |
+| `edge` | Nginx, OAuth2-Proxy, Keycloak | Ruch z przeglądarki i przekazywanie żądań OIDC |
+| `application` | OAuth2-Proxy, BFF | Dostęp do aplikacji po uwierzytelnieniu |
+| `api` | BFF, FastAPI | Prywatne żądania aplikacyjne chronione przez mTLS |
+| `identity` | FastAPI, Keycloak, jednorazowa usługa inicjalizująca wolumeny | Dostęp API do publicznych kluczy podpisujących |
+| `sessions` | OAuth2-Proxy, Redis | Sesje po stronie serwera, chronione hasłem; brak portu udostępnionego na hoście |
+| `telemetry` | Kolektor, usługa analityki ML | Bez portu hosta; wymiana danych przez lokalne wolumeny. Logi źródłowe oraz baza kolektora dla ML są tylko do odczytu |
 
-All private Docker networks are internal. The host-facing `edge` bridge allows host port publishing and outbound connectivity. Only Nginx publishes a host port, bound to `127.0.0.1:8443`. FastAPI shares no network with Nginx or OAuth2-Proxy. The collector reads source volumes rather than requiring access to application networks. Container isolation is the local demonstration boundary; a real cloud-to-local link is deferred.
+Wszystkie prywatne sieci Dockera są wewnętrzne. Sieć mostkowa `edge`, połączona z hostem, umożliwia publikowanie portu i ruch wychodzący. Tylko Nginx udostępnia port na hoście, pod adresem `127.0.0.1:8443`. FastAPI nie współdzieli sieci z Nginx ani OAuth2-Proxy. Kolektor odczytuje wolumeny z logami, zamiast uzyskiwać dostęp do sieci aplikacji. Izolacja kontenerów wyznacza granice lokalnej demonstracji; rzeczywiste połączenie chmury z siecią lokalną pozostaje kolejnym etapem.
 
-TLS termination: Nginx serves the public browser connection; Keycloak also serves internal HTTPS for JWKS. Uvicorn terminates API TLS and requires a certificate issued by the separate BFF client CA. Internal Nginx/OAuth2-Proxy/BFF hops use HTTP within isolated local networks. Host/Docker administrators remain trusted. Container networks alone do not authenticate a peer against a compromised co-located service.
+Zakończenie połączeń TLS: Nginx obsługuje połączenie HTTPS z przeglądarką; Keycloak udostępnia również wewnętrzny HTTPS dla JWKS. Uvicorn, czyli serwer uruchamiający aplikację FastAPI, obsługuje TLS API i wymaga certyfikatu klienta wystawionego przez oddzielny urząd certyfikacji (CA) dla BFF. Połączenia Nginx/OAuth2-Proxy/BFF korzystają z HTTP w odizolowanych sieciach lokalnych. Administratorzy hosta i Dockera pozostają zaufani. Sama sieć kontenerowa nie uwierzytelnia usług i nie chroni przed przejęciem innej usługi znajdującej się w tej samej sieci.
 
-## Authentication, authorization and session contract
+## Uwierzytelnianie, autoryzacja i kontrakt sesji
 
-- Realm: `zero-trust`; canonical issuer: `https://id.localtest.me:8443/realms/zero-trust`.
-- OAuth confidential client: `zero-trust-gateway`, Code Flow with PKCE S256. Password grant and self-registration remain disabled. Both test accounts require TOTP enrollment.
-- Access token: RS256, `aud` contains `zero-trust-api`, nonempty `sub`, required `exp`, `roles` is an array. Lifetime: 300 seconds. `user` grants read; `admin` grants read and acknowledgement.
-- FastAPI independently verifies signature, allowed algorithm, issuer, audience, subject and expiry; it checks `nbf` and `iat` if present. No leeway. Roles are read only from the verified token. Valid identities without a recognized role receive 403.
-- JWKS is operator-configured: `https://keycloak:8443/realms/zero-trust/protocol/openid-connect/certs`. This transport URL differs from the canonical issuer intentionally; TLS verifies the `keycloak` SAN. Tokens cannot override either URL. Cache TTL 300 seconds, request timeout 3 seconds, unknown-key refresh cooldown 30 seconds; no unbounded retry. An unknown rotated key may be rejected during cooldown. Verification failures fail closed with 401. Cached keys can work until cache expiry during an IdP outage.
-- OAuth2-Proxy owns the session and forwards the access token to the private BFF using `X-Forwarded-Access-Token`. Nginx strips client-supplied identity and token headers and overwrites correlation/IP headers. BFF forwards `Authorization: Bearer ...` to FastAPI. Tokens are stored in encrypted Redis sessions; the browser receives only a session ticket. Redis is password-protected and isolated on the sessions network. Persistence is disabled, so Redis restart ends active gateway sessions. Tokens never appear in browser responses or storage.
-- Browser cookie: `__Host-zt`, Secure, HttpOnly, SameSite=Lax, five-minute expiry. `/session` supplies a session-bound HMAC CSRF token and a matching HttpOnly cookie. For POST, the BFF requires exact public Origin plus the CSRF header and cookie. No cross-origin access is enabled.
-- Logout: POST `/logout` passes CSRF validation, clears the CSRF cookie and returns a fixed `redirect_url` for frontend navigation through OAuth2-Proxy sign-out to Keycloak's end-session endpoint. Keycloak may request user confirmation because no ID token is sent to the browser. Confirming ends SSO. Already-issued JWTs can remain valid until `exp`; instant global revocation is not implemented.
+- Domena tożsamości (`realm`): `zero-trust`; kanoniczny adres wystawcy tokenów (`issuer`): `https://id.localtest.me:8443/realms/zero-trust`.
+- Poufny klient OAuth, czyli klient mogący przechowywać sekret po stronie serwera: `zero-trust-gateway`. Przepływ Authorization Code z PKCE S256. Logowanie aplikacji przez bezpośrednią wymianę hasła na token oraz samodzielna rejestracja użytkowników są wyłączone. Oba konta testowe wymagają konfiguracji TOTP, czyli czasowego kodu z aplikacji uwierzytelniającej.
+- Token dostępu: podpis RS256, pole `aud` zawierające `zero-trust-api`, niepuste `sub`, wymagane `exp` i tablica `roles`. Ważność: 300 sekund. Rola `user` pozwala na odczyt; `admin` na odczyt i potwierdzanie alertów.
+- FastAPI niezależnie sprawdza podpis, dozwolony algorytm, wystawcę, odbiorcę, identyfikator użytkownika i termin ważności; sprawdza również `nbf` i `iat`, jeśli występują. Nie stosuje dodatkowej tolerancji czasowej. Role odczytuje wyłącznie ze zweryfikowanego tokena. Poprawnie uwierzytelniony użytkownik bez rozpoznanej roli otrzymuje 403.
+- Adres JWKS, czyli zbioru publicznych kluczy podpisujących, jest konfigurowany przez operatora: `https://keycloak:8443/realms/zero-trust/protocol/openid-connect/certs`. Celowo różni się od kanonicznego adresu wystawcy; TLS sprawdza nazwę `keycloak` w polu SAN certyfikatu. Token nie może nadpisać żadnego z tych adresów. Ważność pamięci podręcznej kluczy wynosi 300 sekund, limit oczekiwania na odpowiedź — 3 sekundy, a minimalny odstęp między wymuszonymi odświeżeniami dla nieznanego klucza — 30 sekund. Liczba prób nie jest nieograniczona. Nowy klucz po rotacji może zostać odrzucony podczas tego odstępu. Błąd weryfikacji skutkuje odmową dostępu z kodem 401. Podczas awarii dostawcy tożsamości (IdP) klucze z pamięci podręcznej mogą działać do czasu jej wygaśnięcia.
+- OAuth2-Proxy zarządza sesją i przekazuje token dostępu do prywatnego BFF w nagłówku `X-Forwarded-Access-Token`. Nginx usuwa nagłówki tożsamości i tokenów dostarczone przez klienta oraz nadpisuje nagłówki korelacji i adresu IP. BFF przekazuje do FastAPI nagłówek `Authorization: Bearer ...`. Tokeny są przechowywane w zaszyfrowanych sesjach Redis; przeglądarka otrzymuje jedynie identyfikator sesji. Redis jest chroniony hasłem i odizolowany w sieci sesji. Trwały zapis jest wyłączony, więc restart Redis kończy aktywne sesje bramy. Tokeny uwierzytelniające nie są zwracane przeglądarce ani zapisywane w jej pamięci przez aplikację.
+- Ciasteczko sesyjne przeglądarki: `__Host-zt`, atrybuty Secure, HttpOnly i SameSite=Lax, ważność pięć minut. Endpoint `/session` udostępnia powiązany z sesją token ochrony CSRF, wyliczony przez HMAC, oraz odpowiadające mu ciasteczko HttpOnly. Dla żądań POST BFF wymaga zgodnego nagłówka Origin, tokena CSRF w nagłówku i ciasteczka. Dostęp z innych źródeł nie jest włączony.
+- Wylogowanie: POST `/logout` przechodzi kontrolę CSRF, usuwa ciasteczko CSRF i zwraca ustalony `redirect_url`. Interfejs przechodzi pod ten adres, aby wylogować użytkownika z OAuth2-Proxy, a następnie z Keycloak. Keycloak może wymagać potwierdzenia, ponieważ token tożsamości nie jest przekazywany do przeglądarki. Potwierdzenie kończy sesję jednokrotnego logowania (SSO). Wydane wcześniej JWT mogą pozostać ważne do `exp`; natychmiastowe globalne unieważnianie nie jest zaimplementowane.
 
-Keycloak public routes are proxied by Nginx. Administrative `/admin/` routes remain blocked; administration requires operator access inside Docker. Initial realm import applies only to a new Keycloak data volume. Existing realms require deliberate administrative migration, not deleting volumes.
+Publiczne ścieżki Keycloak są udostępniane przez Nginx. Ścieżki administracyjne `/admin/` pozostają zablokowane; administracja wymaga dostępu operatora wewnątrz Dockera. Początkowy import domeny tożsamości dotyczy wyłącznie nowego wolumenu danych Keycloak. Istniejące domeny wymagają świadomej migracji administracyjnej, bez usuwania wolumenów w celu ponowienia importu.
 
-## API and data flow
+## API i przepływ danych
 
-| Endpoint | Required role | Success |
+| Endpoint | Wymagana rola | Wynik poprawnego żądania |
 |---|---|---|
-| `GET /healthz` | No JWT, but API mTLS is still mandatory | Minimal process health |
-| `GET /api/telemetry` | `user` or `admin` | Existing synthetic telemetry list |
-| `GET /api/alerts` | `user` or `admin` | Existing synthetic alert `ALT-001` |
+| `GET /healthz` | JWT niewymagany, ale mTLS API nadal obowiązuje | Podstawowa informacja o działaniu procesu |
+| `GET /api/telemetry` | `user` lub `admin` | Lista syntetycznych danych telemetrycznych |
+| `GET /api/alerts` | `user` lub `admin` | Syntetyczny alert `ALT-001` |
 | `POST /api/alerts/{alert_id}/ack` | `admin` | `{"id":"ALT-001","status":"potwierdzony"}` |
+| `GET /api/security-alerts` | `admin` | Do 100 najnowszych centralnych alertów regułowych i ML, tylko do odczytu |
+| `GET /api/metrics` | `admin` | Metryki walidacji i stan przetwarzania zdarzeń |
 
-Preserve existing list response shapes and Polish field values; roles change from the standalone `audytor`/`operator` to `user`/`admin`. Alert status starts as `otwarty`; acknowledgement is idempotent and resets on API restart. One worker owns in-memory demo state. The dashboard's synthetic alert is separate from the collector's detected security alerts, which remain operator-only.
+Zachowano istniejący format odpowiedzi list i polskie wartości pól. Role niezależnej demonstracji `audytor`/`operator` zastąpiono w zintegrowanym wariancie rolami `user`/`admin`. Początkowy stan alertu to `otwarty`; wielokrotne potwierdzenie daje ten sam wynik, a restart API przywraca stan początkowy. Jeden proces roboczy przechowuje stan demonstracji w pamięci. Syntetyczny alert panelu jest oddzielony od centralnych alertów regułowych i ML. Nowe widoki centralnych alertów i metryk wymagają roli aplikacyjnej `admin`; administrator Dockera ma również dostęp operatorski do baz.
 
-Missing/invalid authentication: 401 with `WWW-Authenticate: Bearer`; insufficient permission: 403; unknown resource: 404. Errors use `{"error":"..."}`. Integrated API exposes no local login/logout and grants no permissions from identity headers. The original `local_api.py` and its scripts remain a separate standalone demonstration.
+Brak lub błędne uwierzytelnienie: 401 z nagłówkiem `WWW-Authenticate: Bearer`; niewystarczające uprawnienia: 403; nieznany zasób: 404. Błędy mają format `{"error":"..."}`. Zintegrowane API nie udostępnia lokalnego logowania ani wylogowania i nie nadaje uprawnień na podstawie nagłówków tożsamości. Pierwotny `local_api.py` i jego skrypty pozostają oddzielną demonstracją.
 
-1. Browser opens the HTTPS gateway; OAuth2-Proxy redirects to Keycloak when no session exists.
-2. Keycloak authenticates password plus TOTP; Code + PKCE establishes the gateway session.
-3. OAuth2-Proxy forwards the authenticated request and access token to the BFF.
-4. Frontend reads `/session` and includes its CSRF token in `X-CSRF-Token` for POST actions.
-5. BFF forwards only explicit resource routes, the access token, trusted client IP and correlation ID over mTLS. It returns API JSON, not upstream cookies or tokens.
-6. FastAPI authenticates and authorizes independently, logs the result, and returns it through the BFF.
+1. Przeglądarka otwiera bramę przez HTTPS; przy braku sesji OAuth2-Proxy przekierowuje użytkownika do Keycloak.
+2. Keycloak uwierzytelnia użytkownika hasłem i kodem TOTP; przepływ Code z PKCE ustanawia sesję bramy.
+3. OAuth2-Proxy przekazuje uwierzytelnione żądanie i token dostępu do BFF, czyli serwerowego pośrednika dla interfejsu.
+4. Interfejs odczytuje `/session` i dołącza otrzymany token CSRF w nagłówku `X-CSRF-Token` do operacji POST.
+5. BFF przekazuje przez mTLS wyłącznie jawnie zdefiniowane żądania do zasobów, token dostępu, zaufany adres IP klienta i identyfikator korelacji. Zwraca JSON z API, bez przekazywania jego ciasteczek ani tokenów do przeglądarki.
+6. FastAPI niezależnie uwierzytelnia użytkownika i sprawdza uprawnienia, zapisuje wynik w logach i zwraca odpowiedź przez BFF.
 
-## Secrets and telemetry
+## Sekrety i telemetria
 
-`setup_secrets.py` creates a new directory outside the repository and refuses overwrite. POSIX directory mode is 0700; Windows ACL restricts access to the current user and SYSTEM. Individual files are readable for container UID mapping; the protected parent directory controls host access. Mount each key only into its consumer. Server/client CA private keys stay on the host. Demo certificates expire after 30 days; renewal is manual. Never disable TLS verification.
+`setup_secrets.py` tworzy nowy katalog poza repozytorium i odmawia nadpisania istniejącego. Uprawnienia katalogu w systemach POSIX to 0700; w Windows lista kontroli dostępu (ACL) ogranicza dostęp do bieżącego użytkownika i SYSTEM. Poszczególne pliki są czytelne dla użytkowników procesów kontenerowych; chroniony katalog nadrzędny ogranicza dostęp na hoście. Każdy klucz jest montowany tylko w usłudze, która go potrzebuje. Klucze prywatne urzędów certyfikacji serwera i klienta pozostają na hoście. Certyfikaty demonstracyjne wygasają po 30 dniach; odnowienie jest ręczne. Weryfikacja TLS musi pozostać włączona.
 
-Nginx generates `request_id`; BFF/API propagate it and generate a random fallback for invalid/missing values. It is not proof of identity. API audit schema: `timestamp`, `service`, `event_type`, hashed `user_id`, `role`, `source_ip`, `peer_ip`, route-template `endpoint`, `status_code`, `method`, `request_id`. `source_ip` is supplied by the certificate-bearing BFF; `peer_ip` is the actual connection peer. No query strings, raw dynamic paths, credentials, bodies or tokens are recorded. The collector's normalized schema currently drops `peer_ip`; API source logs retain it. API user IDs are SHA-256 pseudonyms; Keycloak IDs are not yet normalized identically, so cross-source user correlation is limited. Request IDs correlate proxy/BFF/API; IdP does not necessarily supply them.
+Nginx generuje `request_id`; BFF i API przekazują go dalej, a dla brakujących lub niepoprawnych wartości generują losowy identyfikator zastępczy. Identyfikator nie stanowi dowodu tożsamości. Schemat logu audytowego API: `timestamp`, `service`, `event_type`, skrót identyfikatora `user_id`, `role`, `source_ip`, `peer_ip`, wzorzec ścieżki `endpoint`, `status_code`, `method`, `request_id`. Pole `source_ip` przekazuje BFF posiadający certyfikat; `peer_ip` wskazuje rzeczywistego partnera połączenia. Nie są zapisywane parametry zapytania URL, surowe ścieżki z wartościami użytkownika, dane uwierzytelniające, treści żądań ani tokeny. Znormalizowany schemat kolektora obecnie pomija `peer_ip`; źródłowe logi API zachowują to pole. Identyfikatory użytkowników API są pseudonimizowane skrótem SHA-256; identyfikatory Keycloak nie są jeszcze normalizowane identycznie, co ogranicza korelację użytkownika między źródłami. Identyfikatory żądań łączą logi proxy, BFF i API; IdP nie musi ich dostarczać.
 
-Collector polls read-only JSONL volumes for all four components and runs existing anomaly rules. Restart replay, deduplication, retention/rotation and resilient delivery remain documented demo limitations. No trained ML model is included.
+Kolektor cyklicznie odczytuje wolumeny JSONL wszystkich czterech komponentów, zamontowane tylko do odczytu, i stosuje reguły wykrywania anomalii. Pozycje odczytu plików są zatwierdzane transakcyjnie razem z przyjętymi zdarzeniami. Restart nie powiela już przeczytanych linii. Niepełne linie czekają na uzupełnienie; zmiana pliku i wykrywalne skrócenie resetują jego pozycję. Nadal brakuje deduplikacji ponownie wysłanych zdarzeń producenta, retencji i odpornej kolejki. Pierwsze przejście ze starej bazy bez pozycji wymaga jawnego ustalenia końców plików — procedura i ryzyko pominięcia nieprzyjętych linii są opisane w README. Baza i alerty nie są automatycznie usuwane.
 
-## Responsibilities and acceptance
+## Analityka ML i centralne widoki bezpieczeństwa
 
-| Owner | Delivery |
+Wyniki lokalnego sprawdzenia integracji: [walidacja M4](VALIDATION-M4.md).
+
+Z paczki `ZeroTrustLocalAPI` przeniesiono Gaussian Naive Bayes, dane i pomysł odczytu centralnych alertów oraz metryk. Własne IdP, brama i kolektor z paczki nie są uruchamiane. Dotychczasowe uwierzytelnianie, mTLS i role pozostają obowiązujące.
+
+Usługa `analytics` w Pythonie odczytuje SQLite kolektora z wolumenu zamontowanego tylko do odczytu. Analizuje wyłącznie `login_error`/`login_failed` z `service=idp`; zdarzenia innych usług przesuwają postęp odczytu, ale nie są punktowane. Dla każdego błędu liczy okno 60 sekund z jednego IP według czasu zdarzenia i wyłącznie spośród zdarzeń już przyjętych. Przyszłe zdarzenia nie zwiększają liczników starszego wpisu.
+
+Cechy modelu to liczba błędów, liczba różnych rozpoznanych użytkowników oraz flaga czasu poza 06:00–22:00 UTC. Brak identyfikatora nie jest zastępowany użytkownikiem `null`; jeśli log IdP zawiera nazwę celu logowania, kolektor zapisuje jej pseudonim SHA-256. Liczba brakujących identyfikatorów jest zachowana w szczegółach alertu. Udane logowanie nie kasuje wcześniejszych błędów z okna. Brak adresu IP lub nieprawidłowy czas powoduje pominięcie punktowania i zwiększa licznik pominięć. Kolektor zachowuje flagę `timestamp_valid`, aby nadanie czasu przyjęcia nie ukrywało błędnego czasu źródłowego. Przy migracji historyczne wpisy otrzymują domyślną flagę poprawności, ponieważ nie ma ich oryginalnej informacji o walidacji czasu; ten fragment historii wymaga przeglądu.
+
+Model jest trenowany przy starcie na wersjonowanym CSV, bez uczenia na napływających logach. Próg **0,65** jest wspólny dla detekcji i walidacji. Wynik `score` to ocena podejrzaności, bez gwarancji kalibracji prawdopodobieństwa ataku. ML nie blokuje użytkownika. Kolejne alerty dla jednego IP w przedziale 60 sekund są tłumione, również dla wpisów przyjętych poza kolejnością.
+
+Oddzielny wolumen `analytics_data` zawiera bazę alertów ML, wersję modelu, wyniki walidacji i ostatni przetworzony identyfikator zdarzenia. Postęp i alerty są zatwierdzane w jednej transakcji. Restart ponawia wyłącznie niezatwierdzoną partię. Zmiana identyfikatora źródłowej bazy, danych lub progu wymaga świadomej migracji analityki; nie miesza się wyników różnych wersji.
+
+FastAPI ma dostęp tylko do odczytu obu baz. Odczyt ograniczony do administratora zwraca alerty z prefiksami `rule:` i `ml:`; nie zmienia kontraktu `/api/alerts` ani potwierdzania `ALT-001`. Metryki zawierają macierz pomyłek, precision, recall, F1, accuracy, próg, wersję modelu, liczebność zbiorów, czas aktualizacji i zaległość odczytu. Brak baz, niezgodne źródło lub brak aktualizacji analityki przez ponad 15 sekund oznacza kontrolowane 503. BFF przekazuje jedynie jawnie zdefiniowane nowe ścieżki; decyzję o uprawnieniach nadal podejmuje FastAPI.
+
+Przyjęte rozwiązanie wykorzystuje lokalne SQLite/WAL. Aktywni zapisujący utrzymują pliki WAL/SHM, a czytelnicy otwierają bazy w trybie `mode=ro`, bez `immutable=1`. Nie należy przenosić tej wymiany na NFS ani oddzielne hosty; wdrożenie rozproszone będzie wymagało osobnego interfejsu usługowego.
+
+### Dane i wiarygodność pomiaru
+
+W dostarczonej paczce 11 z 12 przykładów walidacyjnych pokrywało się z treningiem. Oryginalny plik zachowano wyłącznie jako materiał porównawczy. Bieżące zbiory zawierają 20 przykładów treningowych i 12 nowych walidacyjnych, bez wspólnych wektorów cech; rozłączność jest sprawdzana przy starcie. Etykiety nadal są ręcznie przygotowanymi scenariuszami, nie dowodami rzeczywistych ataków. Rozłączność nie oznacza reprezentatywności ani niezależności statystycznej.
+
+Metryki oblicza się ponownie poleceniem `python -m zero_trust.analytics`; nie przejmuje się wyników z dokumentacji starego demonstratora. Pochodzenie, wersjonowanie i ograniczenia opisuje [katalog danych ML](datasets/login-anomalies/v1/README.md). Przed oceną praktycznej skuteczności potrzebne są niezależnie oznaczone dane zespołu, rozdzielenie w czasie i pomiar fałszywych alarmów w normalnym ruchu.
+
+### Ryzyka i ograniczenia analityki
+
+| Ryzyko | Ograniczenie i pozostałe zadanie |
 |---|---|
-| Ronnie | Architecture/contracts, FastAPI/JWT/roles, API container and audit, mTLS integration and API test handover |
-| Sebastian | Keycloak/gateway/MFA, certificates with Ronnie, collector and rule alerts, actual identity/session acceptance |
-| Adam | Dashboard UI using the supplied BFF bridge, loading/401/403 handling and logout UI |
-| Fabian | Repeatable end-to-end/negative tests and evidence, independent telemetry evaluation |
-| Adrian | Integrated Compose startup, CI/pipeline and final demonstration/report |
+| Fałszywe lub przeoczone alarmy | ML jest sygnałem do przeglądu, bez automatycznej blokady; potrzebna ocena na reprezentatywnych danych |
+| Zatrucie danych treningowych | Brak automatycznego uczenia na logach; wersjonowane dane i przegląd zmian w repozytorium |
+| Powielenie zdarzeń po awarii | Transakcyjne pozycje plików i postęp ML; ponowne wysłanie treści przez producenta nadal wymaga osobnej deduplikacji |
+| Błędne zegary i brak tożsamości | Czas UTC, flaga jakości czasu i licznik brakujących identyfikatorów; synchronizacja zegarów pozostaje wymaganiem środowiska |
+| Ujawnienie zdarzeń bezpieczeństwa | Tylko `admin` odczytuje centralne widoki; bazy API są tylko do odczytu, bez nowych publicznych portów |
+| Awaria lub zaległość analityki | Kontrolowane 503 po braku aktualizacji, jawna zaległość w metrykach; operator nadal musi monitorować usługi |
 
-Automated coverage: real RSA signatures, HTTPS JWKS caching/rotation/cooldown/outage, token claim failures, role matrix, safe audit events, BFF CSRF/token forwarding/logout URL, live TLS rejection without a valid client certificate, certificate setup safeguards and static Compose boundaries. Original API primitive tests remain.
+## Odpowiedzialność i odbiór
 
-The disposable local Docker run passed core integration checks (see [validation results](VALIDATION.md)); repeat the checklist below for team acceptance:
+| Osoba | Zakres dostarczenia |
+|---|---|
+| Ronnie | Architektura i kontrakty, FastAPI/JWT/role, kontener API i audyt, integracja mTLS oraz przekazanie testów API |
+| Sebastian | Keycloak, brama i MFA, certyfikaty wspólnie z Ronniem, kolektor i alerty regułowe, odbiór rzeczywistego logowania i sesji |
+| Adam | Interfejs panelu korzystający z dostarczonego BFF, obsługa ładowania i odpowiedzi 401/403 oraz wylogowania |
+| Fabian | Powtarzalne testy całego przepływu i scenariuszy odmowy, zebranie dowodów oraz niezależna ocena telemetrii |
+| Adrian | Zintegrowane uruchomienie Compose, ciągła integracja i potok automatyzacji oraz demonstracja i raport końcowy |
 
-- [ ] All services start; Keycloak discovery and token claims match the contract.
-- [ ] Both accounts enroll TOTP and log in; browser session/expiry/Keycloak logout confirmed.
-- [ ] User reads succeed; user acknowledgement is 403; admin acknowledgement succeeds.
-- [ ] Forged/expired/wrong-audience tokens produce 401 at the actual API.
-- [ ] No/untrusted client certificate fails TLS; valid BFF certificate succeeds.
-- [ ] API is unreachable through a published host port and from the gateway's network.
-- [ ] Four real sources reach the collector; correlation and secret-free logs verified.
-- [ ] Synthetic failures produce an operator-visible alert; capture safe evidence.
+Testy automatyczne obejmują rzeczywiste podpisy RSA, pobieranie JWKS przez HTTPS, pamięć podręczną, rotację kluczy, ograniczenie odświeżeń i awarię dostępu do kluczy, błędne pola tokena, macierz uprawnień ról, bezpieczne zdarzenia audytowe, ochronę CSRF w BFF, przekazywanie tokenów i adres wylogowania, odrzucenie rzeczywistego połączenia TLS bez prawidłowego certyfikatu klienta, zabezpieczenia generowania certyfikatów i statyczną kontrolę granic sieci Compose. Zachowano pierwotne testy mechanizmów niezależnej demonstracji API.
 
-The local dashboard UI, team-environment acceptance, real hybrid deployment, durable application state, production IdP/storage/PKI and ML are not claimed complete.
+Tymczasowe lokalne środowisko Docker przeszło podstawowe sprawdzenia integracyjne — zobacz [wyniki walidacji](VALIDATION.md). Poniższą listę należy powtórzyć podczas odbioru we wspólnym środowisku zespołu:
+
+- [ ] Wszystkie usługi uruchamiają się; metadane OIDC Keycloak i pola tokenów są zgodne z kontraktem.
+- [ ] Oba konta konfigurują TOTP i logują się; potwierdzono sesję przeglądarki, wygasanie i wylogowanie z Keycloak.
+- [ ] Odczyty użytkownika działają; jego próba potwierdzenia alertu zwraca 403; potwierdzenie przez administratora działa.
+- [ ] Zmodyfikowane i wygasłe tokeny oraz tokeny z nieprawidłowym odbiorcą powodują 401 w rzeczywistym API.
+- [ ] Brak lub niezaufany certyfikat klienta powoduje odrzucenie TLS; poprawny certyfikat BFF umożliwia połączenie.
+- [ ] API nie jest dostępne przez opublikowany port hosta ani bezpośrednio z sieci bramy.
+- [ ] Cztery rzeczywiste źródła docierają do kolektora; potwierdzono korelację i brak sekretów w logach.
+- [ ] Syntetyczna seria błędów powoduje alert widoczny dla operatora; zebrano dowody bez danych wrażliwych.
+
+Interfejs panelu, odbiór w środowisku zespołu, rzeczywiste wdrożenie hybrydowe, trwały stan aplikacji, produkcyjne zarządzanie tożsamością, danymi i infrastrukturą klucza publicznego (PKI) oraz walidacja ML na reprezentatywnych danych pozostają poza zakresem potwierdzonego ukończenia.
+
+Dodatkowe kryteria odbioru M4:
+
+- [ ] Rzeczywista seria błędnych logowań Keycloak generuje alert regułowy i ML.
+- [ ] `admin` odczytuje `/api/security-alerts` i `/api/metrics`, a `user` otrzymuje 403.
+- [ ] Restart kolektora i analityki nie powiela przetworzonych zdarzeń ani alertów.
+- [ ] Niedostępna lub zatrzymana analityka daje 503, bez ujawniania szczegółów bazy.
+- [ ] Raport metryk podaje próg, wersję danych, liczebność i ograniczenia zbioru syntetycznego.

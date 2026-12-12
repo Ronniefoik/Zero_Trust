@@ -4,19 +4,23 @@
     <option name="autoReloadType" value="ALL" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="b68dfa1d-e2a1-4a62-abec-112f7cb4b5c3" name="Changes" comment="Seba 1">
+    <list default="true" id="b68dfa1d-e2a1-4a62-abec-112f7cb4b5c3" name="Changes" comment="Ronnie 1 arhictecture">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Dockerfile" beforeDir="false" afterPath="$PROJECT_DIR$/Dockerfile" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/M2-architektura-i-ryzyka.md" beforeDir="false" afterPath="$PROJECT_DIR$/M2-architektura-i-ryzyka.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/READMEAPI.md" beforeDir="false" afterPath="$PROJECT_DIR$/READMEAPI.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/VALIDATION.md" beforeDir="false" afterPath="$PROJECT_DIR$/VALIDATION.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/scripts/smoke_stack.py" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/smoke_stack.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/security-telemetry/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/security-telemetry/README.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/security-telemetry/compose.yml" beforeDir="false" afterPath="$PROJECT_DIR$/security-telemetry/compose.yml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/security-telemetry/gateway/nginx.conf" beforeDir="false" afterPath="$PROJECT_DIR$/security-telemetry/gateway/nginx.conf" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/security-telemetry/gateway/oauth-start.sh" beforeDir="false" afterPath="$PROJECT_DIR$/security-telemetry/gateway/oauth-start.sh" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/security-telemetry/identity/realm.json" beforeDir="false" afterPath="$PROJECT_DIR$/security-telemetry/identity/realm.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/security-telemetry/setup.ps1" beforeDir="false" afterPath="$PROJECT_DIR$/security-telemetry/setup.ps1" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/security-telemetry/telemetry/collector.js" beforeDir="false" afterPath="$PROJECT_DIR$/security-telemetry/telemetry/collector.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/security-telemetry/telemetry/collector.test.js" beforeDir="false" afterPath="$PROJECT_DIR$/security-telemetry/telemetry/collector.test.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/test_integrated_api.py" beforeDir="false" afterPath="$PROJECT_DIR$/tests/test_integrated_api.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/zero_trust/api.py" beforeDir="false" afterPath="$PROJECT_DIR$/zero_trust/api.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/zero_trust/auth.py" beforeDir="false" afterPath="$PROJECT_DIR$/zero_trust/auth.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/zero_trust/bff.py" beforeDir="false" afterPath="$PROJECT_DIR$/zero_trust/bff.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -54,23 +58,23 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.0094097535170905" />
-      <entry key="MS500" value="1.5788318713984013" />
-      <entry key="S2" value="2.8661338362644564" />
-      <entry key="S5" value="3.467032749935818" />
-      <entry key="S10" value="3.7178857276453203" />
-      <entry key="S30" value="3.90222905111822" />
-      <entry key="S60" value="3.9506586086433555" />
-      <entry key="M2" value="4.0182947906966335" />
-      <entry key="M5" value="7.632983352938492" />
-      <entry key="M10" value="20.37516463313947" />
-      <entry key="M15" value="33.623727618323024" />
-      <entry key="M30" value="88.46656402278484" />
-      <entry key="H1" value="210.86731024058503" />
-      <entry key="H2" value="358.9146991993736" />
-      <entry key="H4" value="477.19729587540013" />
-      <entry key="D1" value="609.8451532689588" />
-      <entry key="W1" value="636.4442764086219" />
+      <entry key="MS100" value="1.0" />
+      <entry key="MS500" value="1.0000742457030896" />
+      <entry key="S2" value="1.1280145730394633" />
+      <entry key="S5" value="2.122542502949382" />
+      <entry key="S10" value="4.614601778362807" />
+      <entry key="S30" value="11.3098923614031" />
+      <entry key="S60" value="15.857037125774111" />
+      <entry key="M2" value="21.749883240431863" />
+      <entry key="M5" value="31.395145256983408" />
+      <entry key="M10" value="37.8484928884068" />
+      <entry key="M15" value="40.711512279826664" />
+      <entry key="M30" value="44.05981183993967" />
+      <entry key="H1" value="45.952491148499426" />
+      <entry key="H2" value="48.43942539901937" />
+      <entry key="H4" value="79.18781948456318" />
+      <entry key="D1" value="472.95050577034584" />
+      <entry key="W1" value="713.3340513059591" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -92,23 +96,23 @@
       <entry key="W1" value="0.0" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.9817441701806717" />
-      <entry key="MS500" value="1.5693037562787424" />
-      <entry key="S2" value="2.861517539072474" />
-      <entry key="S5" value="3.4647689616227058" />
-      <entry key="S10" value="3.7166667229993786" />
-      <entry key="S30" value="3.9018013764830624" />
-      <entry key="S60" value="3.9504419679222083" />
-      <entry key="M2" value="4.01818436674703" />
-      <entry key="M5" value="7.632892006981422" />
-      <entry key="M10" value="20.375035010575534" />
-      <entry key="M15" value="33.623578620331486" />
-      <entry key="M30" value="88.4663199237585" />
-      <entry key="H1" value="210.86695626928588" />
-      <entry key="H2" value="358.9143672135476" />
-      <entry key="H4" value="477.1970647210187" />
-      <entry key="D1" value="609.8451021627243" />
-      <entry key="W1" value="636.4442687412833" />
+      <entry key="MS100" value="0.9592641193252643" />
+      <entry key="MS500" value="0.9917903623752875" />
+      <entry key="S2" value="1.1256872908879767" />
+      <entry key="S5" value="2.1208694426731047" />
+      <entry key="S10" value="4.612841193039812" />
+      <entry key="S30" value="11.30846425455765" />
+      <entry key="S60" value="15.85603506329259" />
+      <entry key="M2" value="21.74919504374131" />
+      <entry key="M5" value="31.39474494074675" />
+      <entry key="M10" value="37.84825008725915" />
+      <entry key="M15" value="40.71133769654661" />
+      <entry key="M30" value="44.05971708000902" />
+      <entry key="H1" value="45.95244164930454" />
+      <entry key="H2" value="48.43939881865679" />
+      <entry key="H4" value="79.18779216134084" />
+      <entry key="D1" value="472.9504694187098" />
+      <entry key="W1" value="713.3340432843888" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -159,7 +163,7 @@
       <workItem from="1795965089711" duration="231000" />
       <workItem from="1795965327149" duration="1637000" />
       <workItem from="1796993343524" duration="24000" />
-      <workItem from="1796993412466" duration="4407000" />
+      <workItem from="1796993412466" duration="8414000" />
     </task>
     <task id="LOCAL-00001" summary="add readme">
       <option name="closed" value="true" />
@@ -201,7 +205,15 @@
       <option name="project" value="LOCAL" />
       <updated>1796998083866</updated>
     </task>
-    <option name="localTasksCounter" value="6" />
+    <task id="LOCAL-00006" summary="Ronnie 1 arhictecture">
+      <option name="closed" value="true" />
+      <created>1797001061909</created>
+      <option name="number" value="00006" />
+      <option name="presentableId" value="LOCAL-00006" />
+      <option name="project" value="LOCAL" />
+      <updated>1797001061909</updated>
+    </task>
+    <option name="localTasksCounter" value="7" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -229,6 +241,7 @@
     <MESSAGE value="add" />
     <MESSAGE value="podzial na role i zaktualizowanie planu" />
     <MESSAGE value="Seba 1" />
-    <option name="LAST_COMMIT_MESSAGE" value="Seba 1" />
+    <MESSAGE value="Ronnie 1 arhictecture" />
+    <option name="LAST_COMMIT_MESSAGE" value="Ronnie 1 arhictecture" />
   </component>
 </project>

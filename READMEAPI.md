@@ -27,6 +27,15 @@ Missing/bad JWT: 401. Valid identity without permission: 403. Unknown alert: 404
 
 No local password endpoint is enabled in the integrated service. `X-Authenticated-User` and `X-Authenticated-Role` never grant access. Identity comes from an independently verified Bearer access token, not an ID token.
 
+## Centralne alerty i metryki ML
+
+- `GET /api/security-alerts`: tylko `admin`; `items` zawiera do 100 najnowszych centralnych alertów `rule:`/`ml:`. Pola: `id`, `timestamp`, `source`, `detector`, `subject`, `description`, `severity`, `status`, `score`, `features`, `model_version`. Dla reguł ostatnie trzy pola mają wartość `null`. Alerty są tylko do odczytu; potwierdzanie nadal dotyczy wyłącznie `ALT-001`.
+- `GET /api/metrics`: tylko `admin`; `detection_quality` zawiera macierz pomyłek i metryki na danych syntetycznych, a `analysis` — czas aktualizacji, ostatnie ID, zaległość, liczbę zdarzeń punktowanych i pominiętych. `event_counts` grupuje zdarzenia według usługi.
+- Zwykły użytkownik otrzymuje 403, niepoprawny token 401, a niedostępna lub nieaktualizowana analityka 503 (`analytics_unavailable`). Obie ścieżki są dostępne przez BFF bez przekazywania tokena do przeglądarki.
+- `COLLECTOR_DB` i `ANALYTICS_DB` wskazują bazy montowane tylko do odczytu. `API_TELEMETRY_FILE` wskazuje plik syntetycznej telemetrii; domyślnie `datasets/telemetry.json`. Błąd pliku telemetrii powoduje 503 (`local_telemetry_unavailable`).
+
+Opis danych i migracji: [README — M4](README.md#telemetria-analityka-ml-i-alerty--m4).
+
 ## Configuration and TLS
 
 | Variable | Meaning |

@@ -1,6 +1,7 @@
 """Validate access tokens against an operator-configured Keycloak realm."""
 
 import os
+from pathlib import Path
 import ssl
 from dataclasses import dataclass
 from urllib.parse import urlsplit
@@ -15,6 +16,9 @@ class Settings:
     jwks_url: str
     ca_file: str | None = None
     audit_file: str = "logs/api.jsonl"
+    collector_db: str = "/collector/events.sqlite"
+    analytics_db: str = "/analytics/ml.sqlite"
+    telemetry_file: str = str(Path(__file__).resolve().parents[1] / 'datasets/telemetry.json')
 
     def __post_init__(self):
         for value in (self.issuer, self.jwks_url):
@@ -33,6 +37,9 @@ class Settings:
             jwks_url=os.environ.get("OIDC_JWKS_URL", issuer + "/protocol/openid-connect/certs"),
             ca_file=os.environ.get("OIDC_CA_FILE"),
             audit_file=os.environ.get("API_AUDIT_FILE", "logs/api.jsonl"),
+            collector_db=os.environ.get("COLLECTOR_DB", "/collector/events.sqlite"),
+            analytics_db=os.environ.get("ANALYTICS_DB", "/analytics/ml.sqlite"),
+            telemetry_file=os.environ.get("API_TELEMETRY_FILE", cls.telemetry_file),
         )
 
 

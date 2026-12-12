@@ -1,3 +1,5 @@
+> Aktualizacja z 12.12.2026: analitykę ML i centralne endpointy zweryfikowano osobno w [raporcie M4](VALIDATION-M4.md). Poniżej pozostaje historyczny raport podstawowej integracji z 11.12.2026.
+
 # Local implementation validation — 11 December 2026
 
 This records a disposable local run, not acceptance of the team's eventual deployment. Test project: `zt-ronnie-smoke`, separate generated secrets and volumes, Docker Desktop engine 29.9.3. No existing team realm or volumes were modified. Temporary diagnostics were disabled in the final fresh-realm run.
