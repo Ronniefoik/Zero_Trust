@@ -1,17 +1,28 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
+  <component name="AirWorkflowSchedules"><![CDATA[{}]]></component>
   <component name="AutoImportSettings">
     <option name="autoReloadType" value="ALL" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="b68dfa1d-e2a1-4a62-abec-112f7cb4b5c3" name="Changes" comment="podzial na role i zaktualizowanie planu">
+    <list default="true" id="b68dfa1d-e2a1-4a62-abec-112f7cb4b5c3" name="Changes" comment="Adrian">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/scripts/smoke_stack.py" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/smoke_stack.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/security-telemetry/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/security-telemetry/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/security-telemetry/compose.yml" beforeDir="false" afterPath="$PROJECT_DIR$/security-telemetry/compose.yml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/security-telemetry/gateway/Dockerfile" beforeDir="false" afterPath="$PROJECT_DIR$/security-telemetry/gateway/Dockerfile" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/security-telemetry/identity/start.sh" beforeDir="false" afterPath="$PROJECT_DIR$/security-telemetry/identity/start.sh" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
     <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="CopilotPersistence">
+    <persistenceIdMap>
+      <entry key="_/Users/ronniefoik/Documents/Zero_Trust" value="3NPZC9WR3m6eBwWXF2Xur4hpA9a" />
+    </persistenceIdMap>
   </component>
   <component name="EmbeddingIndexingInfo">
     <option name="cachedIndexableFilesCount" value="4" />
@@ -44,23 +55,23 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.009485903461707" />
-      <entry key="MS500" value="1.4196185878322" />
-      <entry key="S2" value="2.8038706605071355" />
-      <entry key="S5" value="5.41439101528746" />
-      <entry key="S10" value="7.782949906769789" />
-      <entry key="S30" value="14.862460810135483" />
-      <entry key="S60" value="27.032700407310365" />
-      <entry key="M2" value="49.35977026450609" />
-      <entry key="M5" value="125.25410931709919" />
-      <entry key="M10" value="228.96953873951324" />
-      <entry key="M15" value="296.0674333472403" />
-      <entry key="M30" value="397.22158348781727" />
-      <entry key="H1" value="467.7731337607299" />
-      <entry key="H2" value="510.02560852931043" />
-      <entry key="H4" value="533.2387383574313" />
-      <entry key="D1" value="553.7601505923061" />
-      <entry key="W1" value="557.3914658794566" />
+      <entry key="MS100" value="1.0" />
+      <entry key="MS500" value="1.0" />
+      <entry key="S2" value="1.0" />
+      <entry key="S5" value="1.0" />
+      <entry key="S10" value="1.0000000000220575" />
+      <entry key="S30" value="1.0021615095921104" />
+      <entry key="S60" value="1.2360425481112938" />
+      <entry key="M2" value="3.5097100792745053" />
+      <entry key="M5" value="11.434140328282846" />
+      <entry key="M10" value="18.61143020610866" />
+      <entry key="M15" value="24.560672182891373" />
+      <entry key="M30" value="43.28893725081689" />
+      <entry key="H1" value="72.55719640540526" />
+      <entry key="H2" value="105.25776707108669" />
+      <entry key="H4" value="149.27057594788457" />
+      <entry key="D1" value="549.4187288663779" />
+      <entry key="W1" value="825.3815864147181" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -82,23 +93,23 @@
       <entry key="W1" value="0.0" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.9887109840186513" />
-      <entry key="MS500" value="1.4137583543864596" />
-      <entry key="S2" value="2.8011209933894676" />
-      <entry key="S5" value="5.412225199883806" />
-      <entry key="S10" value="7.781345866499475" />
-      <entry key="S30" value="14.861279627841247" />
-      <entry key="S60" value="27.03150016751192" />
-      <entry key="M2" value="49.358558568508734" />
-      <entry key="M5" value="125.25264114112407" />
-      <entry key="M10" value="228.96790065522626" />
-      <entry key="M15" value="296.0658178717694" />
-      <entry key="M30" value="397.2202751250774" />
-      <entry key="H1" value="467.7722694635875" />
-      <entry key="H2" value="510.0251070964846" />
-      <entry key="H4" value="533.2384676625991" />
-      <entry key="D1" value="553.7601024439385" />
-      <entry key="W1" value="557.3914589232493" />
+      <entry key="MS100" value="0.9659363289248455" />
+      <entry key="MS500" value="0.9930924954370359" />
+      <entry key="S2" value="0.9982686325973925" />
+      <entry key="S5" value="0.9993070929904525" />
+      <entry key="S10" value="0.9996534864814562" />
+      <entry key="S30" value="1.0020456652572687" />
+      <entry key="S60" value="1.2359672913913076" />
+      <entry key="M2" value="3.5095890711075053" />
+      <entry key="M5" value="11.433976437191962" />
+      <entry key="M10" value="18.611296369842773" />
+      <entry key="M15" value="24.560554575664455" />
+      <entry key="M30" value="43.288833752424146" />
+      <entry key="H1" value="72.55710994199855" />
+      <entry key="H2" value="105.25770461164718" />
+      <entry key="H4" value="149.27052902812582" />
+      <entry key="D1" value="549.4186898005124" />
+      <entry key="W1" value="825.3815776275862" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -106,6 +117,24 @@
   &quot;fromUser&quot;: false
 }</component>
   <component name="ProjectId" id="3MbmZUIy7dRm9Rk2hWSNEW1rPCp" />
+  <component name="ProjectSessionTemplates">
+    <option name="panelTemplate">
+      <template>
+        <option name="fusionEnabled" value="true" />
+        <option name="fusionTierId" value="balance" />
+        <option name="modeId" value="Agent" />
+        <option name="model">
+          <model>
+            <option name="modelType" value="builtin_id" />
+            <option name="modelValue" value="fusion" />
+          </model>
+        </option>
+        <option name="targetType" value="BACKGROUND" />
+        <option name="worktreeMode" value="WORKSPACE" />
+      </template>
+    </option>
+    <option name="version" value="1" />
+  </component>
   <component name="ProjectViewState">
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
@@ -118,7 +147,8 @@
     "RunOnceActivity.ShowReadmeOnStart": "true",
     "RunOnceActivity.git.unshallow": "true",
     "RunOnceActivity.typescript.service.memoryLimit.init": "true",
-    "git-widget-placeholder": "main",
+    "copilot.chat.legacySessionMetadata.migrated": "true",
+    "git-widget-placeholder": "Ronnie",
     "git.auto.fetch.suggestion.counter": "1",
     "node.js.detected.package.eslint": "true",
     "node.js.detected.package.tslint": "true",
@@ -131,8 +161,8 @@
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
-        <option value="bundled-js-predefined-d6986cc7102b-56aff7b04f6f-JavaScript-PY-263.7307.351" />
-        <option value="bundled-python-sdk-342d7f33e45b-e0583fc556d1-com.jetbrains.pycharm.pro.sharedIndexes.bundled-PY-263.7307.351" />
+        <option value="bundled-js-predefined-d6986cc7102b-9f26556bf277-JavaScript-PY-263.8311.194" />
+        <option value="bundled-python-sdk-bd0420dd69d0-f23a76ab2c22-com.jetbrains.pycharm.pro.sharedIndexes.bundled-PY-263.8311.194" />
       </set>
     </attachedChunks>
   </component>
@@ -148,6 +178,9 @@
       <workItem from="1795865601681" duration="10000" />
       <workItem from="1795965089711" duration="231000" />
       <workItem from="1795965327149" duration="1637000" />
+      <workItem from="1796993343524" duration="24000" />
+      <workItem from="1796993412466" duration="14192000" />
+      <workItem from="1797150516289" duration="2760000" />
     </task>
     <task id="LOCAL-00001" summary="add readme">
       <option name="closed" value="true" />
@@ -173,16 +206,68 @@
       <option name="project" value="LOCAL" />
       <updated>1795965367608</updated>
     </task>
-    <option name="localTasksCounter" value="4" />
+    <task id="LOCAL-00004" summary="podzial na role i zaktualizowanie planu">
+      <option name="closed" value="true" />
+      <created>1795967208026</created>
+      <option name="number" value="00004" />
+      <option name="presentableId" value="LOCAL-00004" />
+      <option name="project" value="LOCAL" />
+      <updated>1795967208026</updated>
+    </task>
+    <task id="LOCAL-00005" summary="Seba 1">
+      <option name="closed" value="true" />
+      <created>1796998083866</created>
+      <option name="number" value="00005" />
+      <option name="presentableId" value="LOCAL-00005" />
+      <option name="project" value="LOCAL" />
+      <updated>1796998083866</updated>
+    </task>
+    <task id="LOCAL-00006" summary="Ronnie 1 arhictecture">
+      <option name="closed" value="true" />
+      <created>1797001061909</created>
+      <option name="number" value="00006" />
+      <option name="presentableId" value="LOCAL-00006" />
+      <option name="project" value="LOCAL" />
+      <updated>1797001061909</updated>
+    </task>
+    <task id="LOCAL-00007" summary="Adrian">
+      <option name="closed" value="true" />
+      <created>1797066147260</created>
+      <option name="number" value="00007" />
+      <option name="presentableId" value="LOCAL-00007" />
+      <option name="project" value="LOCAL" />
+      <updated>1797066147260</updated>
+    </task>
+    <option name="localTasksCounter" value="8" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
     <option name="version" value="3" />
   </component>
+  <component name="Vcs.Log.Tabs.Properties">
+    <option name="OPEN_GENERIC_TABS">
+      <map>
+        <entry key="42865ee9-8ae6-481c-8a96-acb04be8cfd9" value="TOOL_WINDOW" />
+      </map>
+    </option>
+    <option name="TAB_STATES">
+      <map>
+        <entry key="42865ee9-8ae6-481c-8a96-acb04be8cfd9">
+          <value>
+            <State />
+          </value>
+        </entry>
+      </map>
+    </option>
+  </component>
   <component name="VcsManagerConfiguration">
     <MESSAGE value="add readme" />
     <MESSAGE value="add M2 arichtektura i ryzka" />
     <MESSAGE value="add" />
-    <option name="LAST_COMMIT_MESSAGE" value="add" />
+    <MESSAGE value="podzial na role i zaktualizowanie planu" />
+    <MESSAGE value="Seba 1" />
+    <MESSAGE value="Ronnie 1 arhictecture" />
+    <MESSAGE value="Adrian" />
+    <option name="LAST_COMMIT_MESSAGE" value="Adrian" />
   </component>
 </project>

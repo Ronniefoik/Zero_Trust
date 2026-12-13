@@ -1,0 +1,12 @@
+.git
+.venv
+.idea
+__pycache__
+**/__pycache__
+logs
+data
+tls
+**/secrets
+**/.env
+*.pem
+*.key

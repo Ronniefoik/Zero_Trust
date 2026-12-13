@@ -1,0 +1,12 @@
+[
+ {"id":"atak-seria-401","label":1,"events":[{"status_code":401},{"status_code":401},{"status_code":401}]},
+ {"id":"atak-seria-403","label":1,"events":[{"status_code":403},{"status_code":403},{"status_code":403}]},
+ {"id":"atak-logowania","label":1,"events":[{"event_type":"login_failed"},{"event_type":"login_failed"},{"event_type":"login_failed"}]},
+ {"id":"atak-kolejnosc","label":1,"events":[{"event_type":"request","user_id":"u","method":"POST","endpoint":"/api/admin/action","status_code":200}]},
+ {"id":"atak-dwie-proby","label":1,"events":[{"status_code":401},{"status_code":401}]},
+ {"id":"normalne-odczyty","label":0,"events":[{"status_code":200},{"status_code":200}]},
+ {"id":"normalna-pomylka","label":0,"events":[{"status_code":401},{"status_code":200}]},
+ {"id":"normalne-odmowy","label":0,"events":[{"status_code":403},{"status_code":403}]},
+ {"id":"normalna-kolejnosc","label":0,"events":[{"event_type":"request","user_id":"u","method":"GET","endpoint":"/api/data","status_code":200},{"event_type":"request","user_id":"u","method":"POST","endpoint":"/api/admin/action","status_code":200}]},
+ {"id":"normalna-zmiana-sieci","label":0,"events":[{"service":"application","event_type":"login","user_id":"u","source_ip":"192.0.2.1","user_agent":"A"},{"service":"application","event_type":"login","user_id":"u","source_ip":"192.0.2.2","user_agent":"A"}]}
+]

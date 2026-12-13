@@ -269,8 +269,8 @@ class LoginMonitor:
                 queue.popleft()
             queue.append(current)
             count = len(queue)
-            last_alert = self._last_alert.get(peer, 0.0)
-            emit_alert = count >= LOGIN_ALERT_THRESHOLD and current - last_alert > LOGIN_WINDOW_SECONDS
+            last_alert = self._last_alert.get(peer)
+            emit_alert = count >= LOGIN_ALERT_THRESHOLD and (last_alert is None or current - last_alert > LOGIN_WINDOW_SECONDS)
             if emit_alert:
                 self._last_alert[peer] = current
         if emit_alert:

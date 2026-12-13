@@ -1,0 +1,13 @@
+**/.env
+.env
+**/secrets/
+secrets/
+logs/
+data/
+tls/
+*.pem
+*.key
+*.pfx
+*.p12
+*.sqlite*
+__pycache__/

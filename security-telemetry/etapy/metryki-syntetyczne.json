@@ -1,0 +1,84 @@
+{
+  "dataset": "labeled-cases.json",
+  "unit": "przypadek",
+  "tp": 4,
+  "fp": 1,
+  "tn": 4,
+  "fn": 1,
+  "precision": 0.8,
+  "recall": 0.8,
+  "f1": 0.8000000000000002,
+  "false_alarms": 1,
+  "results": [
+    {
+      "id": "atak-seria-401",
+      "label": 1,
+      "detected": true,
+      "rules": [
+        "failure_burst"
+      ]
+    },
+    {
+      "id": "atak-seria-403",
+      "label": 1,
+      "detected": true,
+      "rules": [
+        "failure_burst"
+      ]
+    },
+    {
+      "id": "atak-logowania",
+      "label": 1,
+      "detected": true,
+      "rules": [
+        "failure_burst"
+      ]
+    },
+    {
+      "id": "atak-kolejnosc",
+      "label": 1,
+      "detected": true,
+      "rules": [
+        "unexpected_sequence"
+      ]
+    },
+    {
+      "id": "atak-dwie-proby",
+      "label": 1,
+      "detected": false,
+      "rules": []
+    },
+    {
+      "id": "normalne-odczyty",
+      "label": 0,
+      "detected": false,
+      "rules": []
+    },
+    {
+      "id": "normalna-pomylka",
+      "label": 0,
+      "detected": false,
+      "rules": []
+    },
+    {
+      "id": "normalne-odmowy",
+      "label": 0,
+      "detected": false,
+      "rules": []
+    },
+    {
+      "id": "normalna-kolejnosc",
+      "label": 0,
+      "detected": false,
+      "rules": []
+    },
+    {
+      "id": "normalna-zmiana-sieci",
+      "label": 0,
+      "detected": true,
+      "rules": [
+        "new_ip"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "model_version": "gnb-v1-454af542c308bf96",
+  "detector": "gaussian_naive_bayes",
+  "dataset_version": "v1",
+  "evaluation_basis": "synthetic_disjoint_feature_vectors",
+  "training_size": 20,
+  "sample_size": 12,
+  "threshold": 0.65,
+  "true_positive": 6,
+  "false_positive": 0,
+  "true_negative": 5,
+  "false_negative": 1,
+  "accuracy": 0.9166666666666666,
+  "precision": 1.0,
+  "recall": 0.8571428571428571,
+  "f1": 0.923076923076923,
+  "note": "Mały zbiór syntetyczny; wynik nie opisuje skuteczności produkcyjnej ani skalibrowanego prawdopodobieństwa ataku."
+}
