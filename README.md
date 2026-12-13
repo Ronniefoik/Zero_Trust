@@ -80,6 +80,8 @@ Test konfiguruje TOTP dla kont demonstracyjnych, generuje pięć rzeczywistych b
 
 Nowa instalacja nie wymaga migracji. Kolektor zapisuje pozycje odczytu plików razem ze zdarzeniami, więc zwykły restart nie odczytuje ponownie tych samych linii. Obsługuje niepełne linie, zmianę pliku oraz wykrywalne skrócenie i ponowny zapis. Nie jest to deduplikacja zdarzeń przesłanych ponownie przez zewnętrznego producenta.
 
+Poniższe polecenia wymagają ustawionego `ZT_SECRETS_DIR` również dla `stop`. W nowym terminalu najpierw ustaw ścieżkę do **dotychczasowego** katalogu sekretów — zobacz [rozwiązywanie ostrzeżenia o zmiennej](#brak-zmiennej-zt_secrets_dir). Migracja jest potrzebna wyłącznie przy błędzie `CURSOR_MIGRATION_REQUIRED`, a nie przy samym ostrzeżeniu o zmiennej.
+
 Jeżeli istniejąca baza zawiera zdarzenia, ale nie ma dawnych pozycji odczytu, kolektor zatrzyma się z `CURSOR_MIGRATION_REQUIRED`. Nie można automatycznie ustalić, które bajty starych logów zostały wcześniej przyjęte. Po potwierdzeniu, że potrzebne stare zdarzenia znajdują się w bazie, wykonaj:
 
 ```sh
@@ -187,6 +189,8 @@ W razie problemów sprawdź:
 docker compose -f security-telemetry/compose.yml logs --tail 50 keycloak api bff oauth gateway
 ```
 
+Kod i stała konfiguracja usług są kopiowane do obrazów przy budowaniu, aby uniknąć błędów odczytu montowanych plików (`EIO`) w Docker Desktop na macOS. Sekrety i certyfikaty nadal są montowane tylko do odczytu, a dane pozostają w wolumenach. Po zmianie skryptów, konfiguracji lub kodu kolektora wykonaj ponownie `up --build -d`. Keycloak kopiuje definicję domeny z obrazu do katalogu importu w swoim wolumenie; import nadal nie nadpisuje istniejącej domeny.
+
 ### 6. Zaloguj się do aplikacji
 
 Otwórz **https://id.localtest.me:8443/**. Domena powinna wskazywać `127.0.0.1`; jeżeli nie działa jej rozwiązywanie, dodaj lokalny wpis `127.0.0.1 id.localtest.me` w pliku `hosts` swojego systemu. Gdy pojawi się ekran bramy, wybierz logowanie przez dostawcę OIDC. Następnie zaloguj się w Keycloak.
@@ -258,6 +262,35 @@ docker compose -f security-telemetry/compose.yml down
 ```
 
 To zatrzymuje usługi i zachowuje konta, konfigurację oraz wolumeny. Do ponownego uruchomienia ustaw `ZT_SECRETS_DIR` na dotychczasowy katalog i wykonaj `up --build -d` z kroku 5. **Nie dodawaj `--volumes` do `down`**, jeżeli chcesz zachować użytkowników i dane Keycloak.
+
+### Brak zmiennej `ZT_SECRETS_DIR`
+
+Komunikat `The "ZT_SECRETS_DIR" variable is not set. Defaulting to a blank string.` oznacza, że bieżący terminal nie przekazuje ścieżki do sekretów. Compose odczytuje cały plik i rozwija ścieżki montowania także dla `stop`, `down`, `logs` i `ps`; konfiguracja zakończy się błędem `Set ZT_SECRETS_DIR`. Aktywacja `.venv` ani Condy nie ustawia tej zmiennej.
+
+Przy kolejnych uruchomieniach, z głównego katalogu repozytorium, wykonaj:
+
+```sh
+# macOS/Linux — wpisz faktyczny katalog utworzony wcześniej przez setup_secrets.py
+export ZT_SECRETS_DIR="$HOME/ZeroTrust-sekrety"
+test -f "$ZT_SECRETS_DIR/admin_password" && test -f "$ZT_SECRETS_DIR/server-ca.crt"
+docker compose -f security-telemetry/compose.yml config --quiet
+docker compose -f security-telemetry/compose.yml up --build -d
+docker compose -f security-telemetry/compose.yml ps
+```
+
+Jeżeli `test` lub walidacja konfiguracji kończy się błędem, popraw ścieżkę przed uruchomieniem usług. Samo `config --quiet` sprawdza konfigurację, nie obecność wszystkich plików sekretów. Jeśli użyto innego katalogu, zastąp przykładową ścieżkę jego pełnym adresem. Nie twórz nowych sekretów dla istniejących danych Keycloak. Gdy nie pamiętasz ścieżki, możesz odczytać ją bez wyświetlania sekretów z montowań istniejącego kontenera Keycloak w Docker Desktop, w zakładce **Inspect → Mounts** (źródło pliku `/run/secrets/admin_password`).
+
+W PowerShell ustaw `$env:ZT_SECRETS_DIR = "$HOME/ZeroTrust-sekrety"`, a następnie wykonaj te same polecenia Compose. Po ustawieniu zmiennej można również powtórzyć wcześniejsze polecenie `stop`.
+
+Aby uniknąć ponownego ustawiania w każdym terminalu, opcjonalnie utwórz ignorowany przez Git plik `security-telemetry/.env` zawierający **wyłącznie ścieżkę**, np.:
+
+```dotenv
+ZT_SECRETS_DIR=/Users/twoj-login/ZeroTrust-sekrety
+```
+
+Użyj pełnej ścieżki do istniejącego katalogu, bez `~`. Plik `.env` jest odczytywany przez Compose, ale **nie ustawia zmiennej w terminalu ani dla skryptów Pythona**. Przed testem `smoke_stack.py` wykonaj `export ZT_SECRETS_DIR="/pełna/ścieżka/do/istniejących/sekretów"` albo podaj tę ścieżkę bezpośrednio w `--secrets-directory`. Błąd `FileNotFoundError` przy `server-ca.crt` oznacza pustą lub błędną ścieżkę albo niekompletny katalog.
+
+Compose odczyta ten plik przy poleceniach `docker compose -f security-telemetry/compose.yml ...` wykonywanych z katalogu repozytorium. Zmienna wyeksportowana w terminalu ma pierwszeństwo przed `.env`; jeśli wskazuje zły katalog, popraw ją albo wykonaj `unset ZT_SECRETS_DIR` (PowerShell: `Remove-Item Env:ZT_SECRETS_DIR`).
 
 ## Tworzenie użytkowników w Keycloak krok po kroku
 

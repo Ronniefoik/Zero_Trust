@@ -1,31 +1,28 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
+  <component name="AirWorkflowSchedules"><![CDATA[{}]]></component>
   <component name="AutoImportSettings">
     <option name="autoReloadType" value="ALL" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="b68dfa1d-e2a1-4a62-abec-112f7cb4b5c3" name="Changes" comment="Ronnie 1 arhictecture">
+    <list default="true" id="b68dfa1d-e2a1-4a62-abec-112f7cb4b5c3" name="Changes" comment="Adrian">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Dockerfile" beforeDir="false" afterPath="$PROJECT_DIR$/Dockerfile" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/M2-architektura-i-ryzyka.md" beforeDir="false" afterPath="$PROJECT_DIR$/M2-architektura-i-ryzyka.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/READMEAPI.md" beforeDir="false" afterPath="$PROJECT_DIR$/READMEAPI.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/VALIDATION.md" beforeDir="false" afterPath="$PROJECT_DIR$/VALIDATION.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/scripts/smoke_stack.py" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/smoke_stack.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/security-telemetry/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/security-telemetry/README.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/security-telemetry/compose.yml" beforeDir="false" afterPath="$PROJECT_DIR$/security-telemetry/compose.yml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/security-telemetry/gateway/nginx.conf" beforeDir="false" afterPath="$PROJECT_DIR$/security-telemetry/gateway/nginx.conf" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/security-telemetry/telemetry/collector.js" beforeDir="false" afterPath="$PROJECT_DIR$/security-telemetry/telemetry/collector.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/security-telemetry/telemetry/collector.test.js" beforeDir="false" afterPath="$PROJECT_DIR$/security-telemetry/telemetry/collector.test.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/tests/test_integrated_api.py" beforeDir="false" afterPath="$PROJECT_DIR$/tests/test_integrated_api.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/zero_trust/api.py" beforeDir="false" afterPath="$PROJECT_DIR$/zero_trust/api.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/zero_trust/auth.py" beforeDir="false" afterPath="$PROJECT_DIR$/zero_trust/auth.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/zero_trust/bff.py" beforeDir="false" afterPath="$PROJECT_DIR$/zero_trust/bff.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/security-telemetry/gateway/Dockerfile" beforeDir="false" afterPath="$PROJECT_DIR$/security-telemetry/gateway/Dockerfile" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/security-telemetry/identity/start.sh" beforeDir="false" afterPath="$PROJECT_DIR$/security-telemetry/identity/start.sh" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
     <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="CopilotPersistence">
+    <persistenceIdMap>
+      <entry key="_/Users/ronniefoik/Documents/Zero_Trust" value="3NPZC9WR3m6eBwWXF2Xur4hpA9a" />
+    </persistenceIdMap>
   </component>
   <component name="EmbeddingIndexingInfo">
     <option name="cachedIndexableFilesCount" value="4" />
@@ -59,22 +56,22 @@
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
       <entry key="MS100" value="1.0" />
-      <entry key="MS500" value="1.0000742457030896" />
-      <entry key="S2" value="1.1280145730394633" />
-      <entry key="S5" value="2.122542502949382" />
-      <entry key="S10" value="4.614601778362807" />
-      <entry key="S30" value="11.3098923614031" />
-      <entry key="S60" value="15.857037125774111" />
-      <entry key="M2" value="21.749883240431863" />
-      <entry key="M5" value="31.395145256983408" />
-      <entry key="M10" value="37.8484928884068" />
-      <entry key="M15" value="40.711512279826664" />
-      <entry key="M30" value="44.05981183993967" />
-      <entry key="H1" value="45.952491148499426" />
-      <entry key="H2" value="48.43942539901937" />
-      <entry key="H4" value="79.18781948456318" />
-      <entry key="D1" value="472.95050577034584" />
-      <entry key="W1" value="713.3340513059591" />
+      <entry key="MS500" value="1.0" />
+      <entry key="S2" value="1.0" />
+      <entry key="S5" value="1.0" />
+      <entry key="S10" value="1.0000000000220575" />
+      <entry key="S30" value="1.0021615095921104" />
+      <entry key="S60" value="1.2360425481112938" />
+      <entry key="M2" value="3.5097100792745053" />
+      <entry key="M5" value="11.434140328282846" />
+      <entry key="M10" value="18.61143020610866" />
+      <entry key="M15" value="24.560672182891373" />
+      <entry key="M30" value="43.28893725081689" />
+      <entry key="H1" value="72.55719640540526" />
+      <entry key="H2" value="105.25776707108669" />
+      <entry key="H4" value="149.27057594788457" />
+      <entry key="D1" value="549.4187288663779" />
+      <entry key="W1" value="825.3815864147181" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -96,23 +93,23 @@
       <entry key="W1" value="0.0" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.9592641193252643" />
-      <entry key="MS500" value="0.9917903623752875" />
-      <entry key="S2" value="1.1256872908879767" />
-      <entry key="S5" value="2.1208694426731047" />
-      <entry key="S10" value="4.612841193039812" />
-      <entry key="S30" value="11.30846425455765" />
-      <entry key="S60" value="15.85603506329259" />
-      <entry key="M2" value="21.74919504374131" />
-      <entry key="M5" value="31.39474494074675" />
-      <entry key="M10" value="37.84825008725915" />
-      <entry key="M15" value="40.71133769654661" />
-      <entry key="M30" value="44.05971708000902" />
-      <entry key="H1" value="45.95244164930454" />
-      <entry key="H2" value="48.43939881865679" />
-      <entry key="H4" value="79.18779216134084" />
-      <entry key="D1" value="472.9504694187098" />
-      <entry key="W1" value="713.3340432843888" />
+      <entry key="MS100" value="0.9659363289248455" />
+      <entry key="MS500" value="0.9930924954370359" />
+      <entry key="S2" value="0.9982686325973925" />
+      <entry key="S5" value="0.9993070929904525" />
+      <entry key="S10" value="0.9996534864814562" />
+      <entry key="S30" value="1.0020456652572687" />
+      <entry key="S60" value="1.2359672913913076" />
+      <entry key="M2" value="3.5095890711075053" />
+      <entry key="M5" value="11.433976437191962" />
+      <entry key="M10" value="18.611296369842773" />
+      <entry key="M15" value="24.560554575664455" />
+      <entry key="M30" value="43.288833752424146" />
+      <entry key="H1" value="72.55710994199855" />
+      <entry key="H2" value="105.25770461164718" />
+      <entry key="H4" value="149.27052902812582" />
+      <entry key="D1" value="549.4186898005124" />
+      <entry key="W1" value="825.3815776275862" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -120,28 +117,47 @@
   &quot;fromUser&quot;: false
 }</component>
   <component name="ProjectId" id="3MbmZUIy7dRm9Rk2hWSNEW1rPCp" />
+  <component name="ProjectSessionTemplates">
+    <option name="panelTemplate">
+      <template>
+        <option name="fusionEnabled" value="true" />
+        <option name="fusionTierId" value="balance" />
+        <option name="modeId" value="Agent" />
+        <option name="model">
+          <model>
+            <option name="modelType" value="builtin_id" />
+            <option name="modelValue" value="fusion" />
+          </model>
+        </option>
+        <option name="targetType" value="BACKGROUND" />
+        <option name="worktreeMode" value="WORKSPACE" />
+      </template>
+    </option>
+    <option name="version" value="1" />
+  </component>
   <component name="ProjectViewState">
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;ASKED_SHARE_PROJECT_CONFIGURATION_FILES&quot;: &quot;true&quot;,
-    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.MCP Project settings loaded&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;Ronnie&quot;,
-    &quot;git.auto.fetch.suggestion.counter&quot;: &quot;1&quot;,
-    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
-    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
-    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
-    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
-    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
-    &quot;python.packages.toolwindow.project.migrated.to.right.top.v2&quot;: &quot;true&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "ASKED_SHARE_PROJECT_CONFIGURATION_FILES": "true",
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.MCP Project settings loaded": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "copilot.chat.legacySessionMetadata.migrated": "true",
+    "git-widget-placeholder": "Ronnie",
+    "git.auto.fetch.suggestion.counter": "1",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "python.packages.toolwindow.project.migrated.to.right.top.v2": "true"
   }
-}</component>
+}]]></component>
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
@@ -163,7 +179,8 @@
       <workItem from="1795965089711" duration="231000" />
       <workItem from="1795965327149" duration="1637000" />
       <workItem from="1796993343524" duration="24000" />
-      <workItem from="1796993412466" duration="8414000" />
+      <workItem from="1796993412466" duration="14192000" />
+      <workItem from="1797150516289" duration="2760000" />
     </task>
     <task id="LOCAL-00001" summary="add readme">
       <option name="closed" value="true" />
@@ -213,7 +230,15 @@
       <option name="project" value="LOCAL" />
       <updated>1797001061909</updated>
     </task>
-    <option name="localTasksCounter" value="7" />
+    <task id="LOCAL-00007" summary="Adrian">
+      <option name="closed" value="true" />
+      <created>1797066147260</created>
+      <option name="number" value="00007" />
+      <option name="presentableId" value="LOCAL-00007" />
+      <option name="project" value="LOCAL" />
+      <updated>1797066147260</updated>
+    </task>
+    <option name="localTasksCounter" value="8" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -242,6 +267,7 @@
     <MESSAGE value="podzial na role i zaktualizowanie planu" />
     <MESSAGE value="Seba 1" />
     <MESSAGE value="Ronnie 1 arhictecture" />
-    <option name="LAST_COMMIT_MESSAGE" value="Ronnie 1 arhictecture" />
+    <MESSAGE value="Adrian" />
+    <option name="LAST_COMMIT_MESSAGE" value="Adrian" />
   </component>
 </project>

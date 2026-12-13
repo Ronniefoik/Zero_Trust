@@ -41,6 +41,19 @@ OAuth2-Proxy may retry while Keycloak starts. Inspect `docker compose -f securit
 
 Existing Keycloak volumes are **not** rewritten by realm import. On an existing realm, an operator must apply audience/roles/RS256/client redirect and post-logout redirect settings deliberately. Do not remove volumes to force import. `down` stops containers and preserves named volumes.
 
+## Restarting and missing secrets path
+
+Set `ZT_SECRETS_DIR` to the **existing** secrets directory in every new terminal before running any Compose command, including `stop`, `down`, `logs` and `ps`. Activating a Python virtual environment does not set it. Compose parses all volume paths even when stopping services; an unset variable causes the warning `The "ZT_SECRETS_DIR" variable is not set` and the required-variable error `Set ZT_SECRETS_DIR`.
+
+```sh
+export ZT_SECRETS_DIR="$HOME/ZeroTrust-sekrety" # replace with your actual existing directory
+docker compose -f security-telemetry/compose.yml config --quiet
+docker compose -f security-telemetry/compose.yml up --build -d
+docker compose -f security-telemetry/compose.yml ps
+```
+
+In PowerShell use `$env:ZT_SECRETS_DIR = "$HOME/ZeroTrust-sekrety"` instead of `export`. Do not rerun secret generation for an existing installation. For an optional persistent `.env` setting, path recovery and troubleshooting, see the [project startup instructions](../README.md#brak-zmiennej-zt_secrets_dir). Only perform the collector cursor migration when logs report `CURSOR_MIGRATION_REQUIRED`; the environment warning alone does not require migration.
+
 ## Operators and tests
 
 ```sh
@@ -66,6 +79,8 @@ Against a **fresh disposable realm only**, after starting the stack with a separ
 ```sh
 .venv/bin/python scripts/smoke_stack.py --secrets-directory "$ZT_SECRETS_DIR" --disposable-realm
 ```
+
+If Compose uses `security-telemetry/.env`, export `ZT_SECRETS_DIR` separately before this Python command, or pass the existing directory explicitly. Compose does not export `.env` values into your shell. An empty value or wrong directory causes a missing `server-ca.crt` error.
 
 This enrolls TOTP for the two demo accounts and stores their test OTP secrets inside the protected secrets directory, then checks reads, permissions, CSRF and confirmed gateway/Keycloak logout. Do not run it against team accounts with existing MFA enrollment. It prints no passwords, tokens or OTP secrets. `--account test-user` or `--account test-admin` restricts the run.
 

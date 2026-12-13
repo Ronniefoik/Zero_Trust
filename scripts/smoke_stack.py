@@ -108,8 +108,27 @@ def generate_failures(context, origin):
     print('Generated five real Keycloak login failures for ML validation')
 
 
+def secrets_directory(value):
+    if not value.strip():
+        raise argparse.ArgumentTypeError(
+            'Secrets directory is empty. Export ZT_SECRETS_DIR in this shell or pass '
+            'the existing directory explicitly; Docker Compose .env files do not set shell variables.'
+        )
+    directory = Path(value).expanduser().resolve()
+    if not directory.is_dir():
+        raise argparse.ArgumentTypeError(f'Secrets directory does not exist: {directory}')
+    missing = [name for name in ('server-ca.crt', 'user_password', 'operator_password')
+               if not (directory / name).is_file()]
+    if missing:
+        raise argparse.ArgumentTypeError(
+            f'Secrets directory {directory} is missing: {", ".join(missing)}. '
+            'Use the existing secrets directory for this stack; do not regenerate secrets for existing Keycloak data.'
+        )
+    return directory
+
+
 def run(directory, account=None, check_analytics=False):
-    directory = Path(directory)
+    directory = secrets_directory(str(directory))
     origin = 'https://id.localtest.me:8443'
     context = ssl.create_default_context(cafile=directory / 'server-ca.crt')
     with httpx.Client(verify=context, trust_env=False, timeout=2) as ready:
@@ -187,7 +206,7 @@ def run(directory, account=None, check_analytics=False):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--secrets-directory', required=True)
+    parser.add_argument('--secrets-directory', required=True, type=secrets_directory)
     parser.add_argument('--account', choices=['test-user', 'test-admin'])
     parser.add_argument('--check-analytics', action='store_true', help='Generate login failures and check admin-only rule/ML views')
     parser.add_argument('--disposable-realm', required=True, action='store_true', help='Confirm the realm and accounts are disposable; enrolls MFA')
