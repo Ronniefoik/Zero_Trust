@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panel Bezpieczeństwa Zero Trust — SOC Dashboard</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar" role="banner">
+      <div class="brand-block">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 64 64" focusable="false">
+            <path d="M32 5L11 14v16c0 14.4 9 27 21 30 12-3 21-15.6 21-30V14L32 5z" class="shield-outline"/>
+            <path d="M24 32.5l5.5 5.5L41 26.5" class="shield-check"/>
+          </svg>
+        </div>
+        <div>
+          <div class="eyebrow">Architektura Zero Trust • Brama OIDC + BFF + mTLS + FastAPI</div>
+          <h1 class="app-title">Panel Operacyjny Bezpieczeństwa</h1>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="status-pills" aria-live="polite">
+          <div class="status-group">
+            <span class="status-label">Sesja BFF / CSRF</span>
+            <span id="session-badge" class="badge badge-neutral">Inicjalizacja sesji…</span>
+          </div>
+          <div class="status-group">
+            <span class="status-label">Poziom widoku (wg API)</span>
+            <span id="access-badge" class="badge badge-neutral">Weryfikacja uprawnień…</span>
+          </div>
+          <div class="status-group">
+            <span class="status-label">Synchronizacja</span>
+            <span id="last-sync" class="sync-time">—</span>
+          </div>
+        </div>
+
+        <div class="action-buttons">
+          <button id="refresh-btn" type="button" class="btn btn-secondary">Odśwież dane</button>
+          <button id="logout-btn" type="button" class="btn btn-danger-outline">Wyloguj</button>
+        </div>
+      </div>
+    </header>
+
+    <section id="global-banner" class="callout callout-critical" role="alert" hidden>
+      <div class="callout-content">
+        <strong id="global-banner-title" class="callout-title">Wymagane ponowne uwierzytelnienie</strong>
+        <p id="global-banner-text" class="callout-text"></p>
+      </div>
+      <div class="callout-actions">
+        <button id="relogin-btn" type="button" class="btn btn-primary">Przejdź do logowania</button>
+        <button id="refresh-csrf-btn" type="button" class="btn btn-secondary" hidden>Odśwież sesję CSRF</button>
+      </div>
+    </section>
+
+    <div class="trust-strip" aria-label="Ścieżka weryfikacji żądań">
+      <span class="trust-step">1. Przeglądarka (Same-Origin, CSRF w RAM)</span>
+      <span class="trust-arrow" aria-hidden="true">→</span>
+      <span class="trust-step">2. Nginx + OAuth2-Proxy (OIDC + TOTP, sesja w Redis)</span>
+      <span class="trust-arrow" aria-hidden="true">→</span>
+      <span class="trust-step">3. Pośrednik BFF (weryfikacja Origin + X-CSRF-Token)</span>
+      <span class="trust-arrow" aria-hidden="true">→</span>
+      <span class="trust-step">4. FastAPI przez mTLS (niezależna autoryzacja JWT RS256)</span>
+    </div>
+
+    <main class="dashboard-main">
+      <section class="section-block" aria-labelledby="shared-heading">
+        <div class="section-header">
+          <div>
+            <h2 id="shared-heading" class="section-title">Strefa operacyjna (dostępna dla ról user oraz admin)</h2>
+            <p class="section-subtitle">Bieżący odczyt telemetrii segmentów oraz demonstracja polityki najmniejszych uprawnień (least privilege) na alercie operacyjnym.</p>
+          </div>
+          <span class="badge badge-info">Odczyt: user, admin • Potwierdzenie: admin</span>
+        </div>
+
+        <div class="grid-two">
+          <article class="panel" aria-labelledby="telemetry-heading">
+            <div class="panel-header">
+              <div>
+                <h3 id="telemetry-heading" class="panel-title">Telemetria segmentów</h3>
+                <p class="panel-meta">Źródło: <code>GET /api/telemetry</code></p>
+              </div>
+              <span id="telemetry-count-badge" class="badge badge-neutral">Ładowanie…</span>
+            </div>
+
+            <div id="telemetry-loading" class="loading-box" aria-live="polite">
+              <span class="spinner" aria-hidden="true"></span>
+              <span>Pobieranie telemetrii segmentów przez BFF i mTLS…</span>
+            </div>
+
+            <div id="telemetry-error" class="callout callout-warning" role="alert" hidden></div>
+
+            <div id="telemetry-table-wrap" class="table-wrap" hidden>
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Identyfikator</th>
+                    <th scope="col">Stan</th>
+                    <th scope="col">Segment</th>
+                    <th scope="col">Ostatnie sprawdzenie (UTC)</th>
+                  </tr>
+                </thead>
+                <tbody id="telemetry-tbody"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="panel" aria-labelledby="op-alert-heading">
+            <div class="panel-header">
+              <div>
+                <h3 id="op-alert-heading" class="panel-title">Alert operacyjny i kontrola dostępu</h3>
+                <p class="panel-meta">Odczyt: <code>GET /api/alerts</code> • Zapis: <code>POST /api/alerts/ALT-001/ack</code></p>
+              </div>
+              <span id="op-alert-status-badge" class="badge badge-neutral">Ładowanie…</span>
+            </div>
+
+            <div id="op-alert-loading" class="loading-box" aria-live="polite">
+              <span class="spinner" aria-hidden="true"></span>
+              <span>Pobieranie stanu alertu operacyjnego ALT-001…</span>
+            </div>
+
+            <div id="op-alert-error" class="callout callout-warning" role="alert" hidden></div>
+
+            <div id="op-alert-card" class="alert-detail-card" hidden>
+              <dl class="kv-grid">
+                <div class="kv-item">
+                  <dt>Identyfikator</dt>
+                  <dd id="op-alert-id" class="mono-value">ALT-001</dd>
+                </div>
+                <div class="kv-item">
+                  <dt>Poziom istotności (severity)</dt>
+                  <dd><span id="op-alert-severity" class="badge badge-warning">—</span></dd>
+                </div>
+                <div class="kv-item">
+                  <dt>Status w pamięci API</dt>
+                  <dd><span id="op-alert-state" class="badge badge-neutral">—</span></dd>
+                </div>
+                <div class="kv-item kv-full">
+                  <dt>Opis zdarzenia (summary)</dt>
+                  <dd id="op-alert-summary" class="summary-text">—</dd>
+                </div>
+              </dl>
+            </div>
+
+            <div class="ack-box">
+              <div class="ack-box-header">
+                <div>
+                  <h4 class="ack-title">Demonstracja autoryzacji zapisu Zero Trust</h4>
+                  <p class="ack-hint">Żądanie dołącza token <code>X-CSRF-Token</code> z pamięci RAM. Decyzję o uprawnieniach podejmuje wyłącznie serwer zasobów FastAPI na podstawie zweryfikowanego tokenu JWT.</p>
+                </div>
+                <button id="ack-alert-btn" type="button" class="btn btn-primary">Potwierdź alert ALT-001</button>
+              </div>
+
+              <div id="ack-feedback" class="callout" role="status" aria-live="polite" hidden></div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="section-block" aria-labelledby="admin-heading">
+        <div class="section-header">
+          <div>
+            <h2 id="admin-heading" class="section-title">Strefa administracyjna M4 — centralna telemetria i analityka ML</h2>
+            <p class="section-subtitle">Korelacja logów z czterech źródeł, alerty regułowe oraz ocena anomalii logowania modelem Gaussian Naive Bayes.</p>
+          </div>
+          <span id="admin-access-pill" class="badge badge-admin">Wymagana rola: admin</span>
+        </div>
+
+        <div id="admin-loading" class="loading-box" aria-live="polite">
+          <span class="spinner" aria-hidden="true"></span>
+          <span>Sprawdzanie uprawnień administracyjnych i pobieranie widoków M4…</span>
+        </div>
+
+        <article id="admin-restricted-card" class="restricted-card" role="region" aria-labelledby="restricted-title" hidden>
+          <div class="restricted-icon" aria-hidden="true">403</div>
+          <div class="restricted-body">
+            <h3 id="restricted-title" class="restricted-title">Strefa administracyjna — dostęp ograniczony (HTTP 403, wymagana rola admin)</h3>
+            <p class="restricted-text">
+              Serwer zasobów FastAPI zweryfikował Twoją tożsamość, ale odmówił dostępu do endpointów
+              <code>GET /api/security-alerts</code> oraz <code>GET /api/metrics</code> z kodem
+              <code>403 Forbidden (insufficient_scope)</code>.
+            </p>
+            <p class="restricted-subtext">
+              Zgodnie z zasadą najmniejszych uprawnień (least privilege) bieżąca sesja posiada dostęp wyłącznie do strefy operacyjnej. Aby przeglądać centralne alerty z kolektora i metryki modelu ML, zaloguj się na konto z rolą aplikacyjną <code>admin</code> (np. <code>test-admin</code>).
+            </p>
+          </div>
+        </article>
+
+        <div id="admin-content" class="admin-stack" hidden>
+          <article class="panel" aria-labelledby="metrics-heading">
+            <div class="panel-header">
+              <div>
+                <h3 id="metrics-heading" class="panel-title">Metryki kolektora, postęp workera i jakość modelu Gaussian Naive Bayes</h3>
+                <p class="panel-meta">Źródło: <code>GET /api/metrics</code> • Tylko do odczytu</p>
+              </div>
+              <span id="metrics-state-badge" class="badge badge-neutral">—</span>
+            </div>
+
+            <div id="metrics-error" class="callout callout-warning" role="alert" hidden></div>
+
+            <div id="metrics-body" class="metrics-layout" hidden>
+              <div class="kpi-row">
+                <div class="kpi-card">
+                  <span class="kpi-label">Zebrane zdarzenia (collected_events)</span>
+                  <strong id="metric-collected-events" class="kpi-value">0</strong>
+                </div>
+                <div class="kpi-card">
+                  <span class="kpi-label">Alerty regułowe (rule_alerts)</span>
+                  <strong id="metric-rule-alerts" class="kpi-value">0</strong>
+                </div>
+                <div class="kpi-card">
+                  <span class="kpi-label">Alerty modelu ML (ml_alerts)</span>
+                  <strong id="metric-ml-alerts" class="kpi-value">0</strong>
+                </div>
+              </div>
+
+              <div class="metrics-subgrid">
+                <section class="subpanel" aria-labelledby="sources-heading">
+                  <h4 id="sources-heading" class="subpanel-title">Rozbicie zdarzeń wg usługi (event_counts)</h4>
+                  <div id="metric-events-breakdown" class="service-counts-grid"></div>
+                </section>
+
+                <section class="subpanel" aria-labelledby="worker-heading">
+                  <h4 id="worker-heading" class="subpanel-title">Stan workera analityki ML (analysis)</h4>
+                  <dl class="compact-dl">
+                    <div class="compact-dl-row">
+                      <dt>Ostatnia aktualizacja (updated_at)</dt>
+                      <dd id="analysis-updated-at" class="mono-value">—</dd>
+                    </div>
+                    <div class="compact-dl-row">
+                      <dt>Ostatnie przetworzone ID (last_event_id)</dt>
+                      <dd id="analysis-last-event-id" class="mono-value">0</dd>
+                    </div>
+                    <div class="compact-dl-row">
+                      <dt>Zaległość odczytu (pending_events)</dt>
+                      <dd><span id="analysis-pending-events" class="badge badge-neutral">0</span></dd>
+                    </div>
+                    <div class="compact-dl-row">
+                      <dt>Zdarzenia ocenione przez ML (scored_events)</dt>
+                      <dd id="analysis-scored-events" class="mono-value">0</dd>
+                    </div>
+                    <div class="compact-dl-row">
+                      <dt>Zdarzenia pominięte (skipped_events)</dt>
+                      <dd id="analysis-skipped-events" class="mono-value">0</dd>
+                    </div>
+                  </dl>
+                </section>
+              </div>
+
+              <section class="subpanel" aria-labelledby="quality-heading">
+                <div class="subpanel-header">
+                  <h4 id="quality-heading" class="subpanel-title">Jakość detekcji modelu Gaussian Naive Bayes (detection_quality)</h4>
+                  <span id="quality-model-version" class="badge badge-info mono-value">—</span>
+                </div>
+
+                <div class="quality-grid">
+                  <div>
+                    <dl class="compact-dl">
+                      <div class="compact-dl-row">
+                        <dt>Wersja zbioru (dataset_version)</dt>
+                        <dd id="quality-dataset-version" class="mono-value">—</dd>
+                      </div>
+                      <div class="compact-dl-row">
+                        <dt>Próg decyzyjny (threshold)</dt>
+                        <dd id="quality-threshold" class="mono-value">—</dd>
+                      </div>
+                      <div class="compact-dl-row">
+                        <dt>Rozmiar zbioru treningowego (training_size)</dt>
+                        <dd id="quality-training-size" class="mono-value">—</dd>
+                      </div>
+                      <div class="compact-dl-row">
+                        <dt>Rozmiar zbioru walidacyjnego (sample_size)</dt>
+                        <dd id="quality-sample-size" class="mono-value">—</dd>
+                      </div>
+                    </dl>
+
+                    <div class="scores-grid">
+                      <div class="score-tile">
+                        <span class="score-name">Accuracy</span>
+                        <strong id="quality-accuracy" class="score-val">—</strong>
+                      </div>
+                      <div class="score-tile">
+                        <span class="score-name">Precision</span>
+                        <strong id="quality-precision" class="score-val">—</strong>
+                      </div>
+                      <div class="score-tile">
+                        <span class="score-name">Recall</span>
+                        <strong id="quality-recall" class="score-val">—</strong>
+                      </div>
+                      <div class="score-tile">
+                        <span class="score-name">F1-score</span>
+                        <strong id="quality-f1" class="score-val">—</strong>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div class="matrix-caption">Macierz pomyłek na rozłącznym zbiorze walidacyjnym</div>
+                    <div class="confusion-matrix" role="table" aria-label="Macierz pomyłek modelu ML">
+                      <div class="cm-cell cm-tp" role="cell">
+                        <span class="cm-label">True Positive (TP)</span>
+                        <strong id="cm-tp" class="cm-value">0</strong>
+                      </div>
+                      <div class="cm-cell cm-fp" role="cell">
+                        <span class="cm-label">False Positive (FP)</span>
+                        <strong id="cm-fp" class="cm-value">0</strong>
+                      </div>
+                      <div class="cm-cell cm-fn" role="cell">
+                        <span class="cm-label">False Negative (FN)</span>
+                        <strong id="cm-fn" class="cm-value">0</strong>
+                      </div>
+                      <div class="cm-cell cm-tn" role="cell">
+                        <span class="cm-label">True Negative (TN)</span>
+                        <strong id="cm-tn" class="cm-value">0</strong>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="callout callout-note">
+                  <div class="callout-content">
+                    <strong class="callout-title">Uwaga metodologiczna dotycząca danych syntetycznych</strong>
+                    <p id="quality-note" class="callout-text">—</p>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </article>
+
+          <article class="panel" aria-labelledby="sec-alerts-heading">
+            <div class="panel-header">
+              <div>
+                <h3 id="sec-alerts-heading" class="panel-title">Centralne alerty bezpieczeństwa (regułowe i ML)</h3>
+                <p class="panel-meta">Źródło: <code>GET /api/security-alerts</code> • Do 100 najnowszych wpisów</p>
+              </div>
+              <div class="header-badges">
+                <span class="badge badge-readonly">Tylko do odczytu</span>
+                <span id="sec-alerts-count" class="badge badge-neutral">0 alertów</span>
+              </div>
+            </div>
+
+            <div class="filter-bar" role="toolbar" aria-label="Filtrowanie źródła alertów centralnych">
+              <button id="filter-all-btn" type="button" class="chip chip-active" data-filter="all">Wszystkie źródła</button>
+              <button id="filter-rule-btn" type="button" class="chip" data-filter="rule">Regułowe (rule:)</button>
+              <button id="filter-ml-btn" type="button" class="chip" data-filter="ml">Analityka ML (ml:)</button>
+              <span class="readonly-hint">Alerty centralne z kolektora i usługi ML mają charakter informacyjny i nie podlegają potwierdzaniu przez endpoint <code>/ack</code>.</span>
+            </div>
+
+            <div id="sec-alerts-error" class="callout callout-warning" role="alert" hidden></div>
+
+            <div id="sec-alerts-empty" class="empty-state" hidden>
+              Brak zarejestrowanych alertów centralnych dla wybranego filtra. Seria błędnych logowań w Keycloak wygeneruje wpisy <code>rule:</code> oraz <code>ml:</code>.
+            </div>
+
+            <div id="sec-alerts-table-wrap" class="table-wrap" hidden>
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Źródło i ID</th>
+                    <th scope="col">Czas zdarzenia (UTC)</th>
+                    <th scope="col">Detektor / model</th>
+                    <th scope="col">Podmiot (subject)</th>
+                    <th scope="col">Opis</th>
+                    <th scope="col">Poziom / status</th>
+                    <th scope="col">Wynik ML (score) i cechy (features)</th>
+                  </tr>
+                </thead>
+                <tbody id="sec-alerts-tbody"></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span>Zero Trust Hybrid Application MVP • Sesja OIDC/TOTP po stronie serwera (Redis), ochrona CSRF w RAM, komunikacja BFF → FastAPI przez mTLS.</span>
+    </footer>
+  </div>
+</body>
+</html>

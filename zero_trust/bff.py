@@ -13,10 +13,61 @@ from urllib.parse import urlencode
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .audit import AuditLog, request_id
+
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+CSP_POLICY = (
+    "default-src 'self'; "
+    "script-src 'self'; "
+    "style-src 'self'; "
+    "img-src 'self' data:; "
+    "font-src 'self'; "
+    "connect-src 'self'; "
+    "object-src 'none'; "
+    "frame-ancestors 'none'; "
+    "base-uri 'self'; "
+    "form-action 'self'"
+)
+
+
+def _prefers_html(accept: str) -> bool:
+    if not accept or len(accept) > 1024:
+        return False
+    html_q = 0.0
+    json_q = 0.0
+    for item in accept.split(","):
+        parts = [part.strip() for part in item.split(";") if part.strip()]
+        if not parts:
+            continue
+        media_type = parts[0].lower()
+        quality = 1.0
+        for param in parts[1:]:
+            key, sep, val = param.partition("=")
+            if sep and key.strip().lower() == "q":
+                try:
+                    quality = float(val.strip())
+                except ValueError:
+                    quality = 0.0
+                break
+        if not (0.0 < quality <= 1.0):
+            continue
+        if media_type in {"text/html", "application/xhtml+xml"}:
+            html_q = max(html_q, quality)
+        elif media_type == "application/json":
+            json_q = max(json_q, quality)
+    return html_q > 0.0 and html_q >= json_q
+
+
+def _static_response(filename: str, media_type: str) -> Response:
+    asset = STATIC_DIR / filename
+    try:
+        content = asset.read_bytes()
+    except OSError:
+        raise HTTPException(404, "not_found") from None
+    return Response(content=content, media_type=media_type)
 
 
 def create_app(client=None, secret=None, audit_file=None):
@@ -56,6 +107,10 @@ def create_app(client=None, secret=None, audit_file=None):
             response = await call_next(request)
             status = response.status_code
             response.headers["Cache-Control"] = "no-store"
+            response.headers["X-Content-Type-Options"] = "nosniff"
+            response.headers["Referrer-Policy"] = "same-origin"
+            response.headers["X-Frame-Options"] = "DENY"
+            response.headers["Content-Security-Policy"] = CSP_POLICY
             response.headers["X-Request-ID"] = request.state.request_id
             return response
         finally:
@@ -96,8 +151,22 @@ def create_app(client=None, secret=None, audit_file=None):
         return JSONResponse(body, status_code=upstream.status_code)
 
     @app.get("/")
-    def index():
-        return {"service": "zero-trust-bff", "frontend": "pending Adam integration", "session": "/session"}
+    def index(request: Request):
+        if _prefers_html(request.headers.get("Accept", "")):
+            return _static_response("index.html", "text/html; charset=utf-8")
+        return {"service": "zero-trust-bff", "frontend": "ready", "session": "/session"}
+
+    @app.get("/static/styles.css")
+    def styles():
+        return _static_response("styles.css", "text/css; charset=utf-8")
+
+    @app.get("/static/app.js")
+    def script():
+        return _static_response("app.js", "text/javascript; charset=utf-8")
+
+    @app.get("/static/favicon.svg")
+    def favicon():
+        return _static_response("favicon.svg", "image/svg+xml")
 
     @app.get("/session")
     def session(request: Request):
