@@ -81,9 +81,9 @@ Przy potwierdzaniu alertu warstwy współpracują: Keycloak uwierzytelnia użytk
 
 ## Aktualny stan implementacji
 
-Repozytorium zawiera konfigurację domeny tożsamości Keycloak (realm) i MFA, Nginx z OAuth2-Proxy, serwerowy pośrednik BFF z ochroną CSRF, usługę FastAPI weryfikującą JWT, konfigurację prywatnego połączenia mTLS, zbieranie logów audytowych, alerty regułowe i usługę analityki ML. Niezależna demonstracja w Pythonie pozostaje dostępna osobno.
+Repozytorium zawiera konfigurację domeny tożsamości Keycloak (realm) i MFA, Nginx z OAuth2-Proxy, serwerowy pośrednik BFF z ochroną CSRF oraz zintegrowanym polskojęzycznym panelem bezpieczeństwa Web UI (`zero_trust/static/`), usługę FastAPI weryfikującą JWT, konfigurację prywatnego połączenia mTLS, zbieranie logów audytowych, alerty regułowe i usługę analityki ML. Niezależna demonstracja w Pythonie pozostaje dostępna osobno.
 
-API korzysta z syntetycznej telemetrii i stałego alertu demonstracyjnego; potwierdzenie alertu resetuje się po restarcie. Docelowy interfejs panelu przygotowuje Adam. Test integracyjny w tymczasowym środowisku Docker potwierdził rzeczywiste logowanie Keycloak z TOTP, działanie API dla obu ról, ochronę CSRF, mTLS i wylogowanie — zobacz [wyniki walidacji](VALIDATION.md). Pozostają odbiór we wspólnym środowisku zespołu i weryfikacja interfejsu. Gaussian Naive Bayes jest trenowany przy starcie analityki na wersjonowanych danych syntetycznych; jego metryki nie określają skuteczności produkcyjnej.
+Panel Web UI jest serwowany bezpośrednio z BFF w modelu *same-origin* z restrykcyjną polityką `Content-Security-Policy`, przechowuje token CSRF wyłącznie w pamięci RAM JavaScriptu i prezentuje widoki dla obu ról (`user` i `admin`), wizualną demonstrację odmowy dostępu `403`, centralne alerty z kolektora oraz metryki modelu ML. API korzysta z syntetycznej telemetrii i stałego alertu operacyjnego `ALT-001`; potwierdzenie alertu resetuje się po restarcie. Test integracyjny w tymczasowym środowisku Docker potwierdził rzeczywiste logowanie Keycloak z TOTP, działanie API dla obu ról, ochronę CSRF, mTLS i wylogowanie — zobacz [wyniki walidacji](VALIDATION.md) oraz [raport M4](VALIDATION-M4.md). Pozostaje końcowy odbiór we wspólnym środowisku zespołu. Gaussian Naive Bayes jest trenowany przy starcie analityki na wersjonowanych danych syntetycznych; jego metryki nie określają skuteczności produkcyjnej.
 
 ## Telemetria, analityka ML i alerty — M4
 
@@ -283,40 +283,25 @@ Przy pierwszym logowaniu Keycloak poprosi o konfigurację TOTP: zeskanuj kod QR 
 
 ### 7. Sprawdź działanie
 
-Docelowy interfejs Adama nie jest jeszcze podłączony. Pod adresem głównym zobaczysz odpowiedź JSON opisującą BFF — to oczekiwane zachowanie obecnego prototypu. Po zalogowaniu otwórz:
+Po zalogowaniu pod adresem głównym **https://id.localtest.me:8443/** otworzy się polskojęzyczny **Panel Operacyjny Bezpieczeństwa (Web UI)** serwowany bezpośrednio przez pośrednika BFF (klienci automatyczni i testy dymne niepreferujące `Accept: text/html` nadal otrzymują na `GET /` status JSON). Panel nie przechowuje żadnych tokenów w `localStorage` ani `sessionStorage` — token CSRF pobrany z `/session` istnieje wyłącznie w pamięci RAM skryptu.
 
-- **https://id.localtest.me:8443/api/telemetry** — lista danych telemetrycznych;
-- **https://id.localtest.me:8443/api/alerts** — alert demonstracyjny;
-- **https://id.localtest.me:8443/session** — mechanizm sesji i ochrony CSRF, używany przez przyszły interfejs.
+Zademonstruj oba konta (logując je kolejno po wylogowaniu albo w oddzielnych profilach przeglądarki):
 
-Aby pokazać różnicę uprawnień, w konsoli narzędzi deweloperskich przeglądarki, na stronie aplikacji, wykonaj:
+1. **Scenariusz użytkownika podstawowego (`test-user`, rola `user`):**
+   - Pasek stanu w nagłówku pokazuje aktywną sesję CSRF w RAM oraz rozpoznany na podstawie odpowiedzi API poziom **Widok standardowy (user)**.
+   - W sekcji wspólnej widoczna jest **Telemetria segmentów** (`HOST-01`, `DB-01`) oraz karta alertu operacyjnego **`ALT-001`** (`status: otwarty`).
+   - **Demonstracja odmowy dostępu Zero Trust (HTTP 403):** kliknij przycisk **„Potwierdź alert ALT-001”**. BFF zweryfikuje sesję i nagłówek `X-CSRF-Token`, po czym przekaże żądanie przez mTLS do FastAPI. FastAPI niezależnie zweryfikuje token JWT i odrzuci operację kodem **403 (`insufficient_scope`)** — panel wyświetli wyraźny baner odmowy dostępu.
+   - W dolnej części ekranu zamiast danych administracyjnych wyświetla się kontrolowana karta **„Strefa administracyjna — dostęp ograniczony (HTTP 403, wymagana rola admin)”**.
+   - Kliknij przycisk **„Wyloguj”** w nagłówku (wysyła `POST /logout` z `X-CSRF-Token` i przekierowuje przez `/oauth2/sign_out?...`). Jeżeli Keycloak wyświetli potwierdzenie wylogowania, zatwierdź je, aby zakończyć również sesję SSO.
 
-```javascript
-const sesjaZT = await (await fetch('/session')).json();
-const wynikZT = await fetch('/api/alerts/ALT-001/ack', {
-  method: 'POST',
-  credentials: 'same-origin',
-  headers: {'X-CSRF-Token': sesjaZT.csrf_token}
-});
-console.log(wynikZT.status, await wynikZT.json());
-```
+2. **Scenariusz administratora aplikacji (`test-admin`, role `user` i `admin`):**
+   - Po zalogowaniu nagłówek wskazuje **Widok administracyjny (admin)**.
+   - Kliknij **„Potwierdź alert ALT-001”** — FastAPI autoryzuje żądanie kodem **200**, status alertu zmienia się na **`potwierdzony`**, a panel wyświetla komunikat powodzenia.
+   - W **Strefie administracyjnej M4** dostępne są:
+     - **Metryki detekcji i analityki ML (`/api/metrics`):** łączna liczba zdarzeń kolektora z rozbiciem na cztery źródła (`idp`, `proxy`, `application`, `api`), postęp workera ML (`updated_at`, `last_event_id`, `pending_events`, `scored_events`, `skipped_events`) oraz jakość modelu Gaussian Naive Bayes (macierz pomyłek 2×2, próg `0,65`, `accuracy`, `precision`, `recall`, `f1` i notatka o ograniczeniach danych syntetycznych).
+     - **Centralne alerty bezpieczeństwa (`/api/security-alerts`):** tabela do 100 najnowszych alertów regułowych (`rule:`) i ML (`ml:`, wraz z `score`, cechami `failed_attempts_60s`, `distinct_users_60s`, `off_hours` oraz `model_version`) z filtrem źródła i oznaczeniem **Tylko do odczytu**.
 
-Dla `test-user` oczekuj **403**, a dla `test-admin` — **200**. Zaloguj konta w oddzielnych profilach przeglądarki albo wyloguj się przed zmianą użytkownika. Odpowiedź 403 dla użytkownika podstawowego oznacza poprawne działanie kontroli dostępu.
-
-Wylogowanie z konsoli przeglądarki:
-
-```javascript
-const sesjaWylogowaniaZT = await (await fetch('/session')).json();
-const odpowiedzWylogowaniaZT = await fetch('/logout', {
-  method: 'POST',
-  credentials: 'same-origin',
-  headers: {'X-CSRF-Token': sesjaWylogowaniaZT.csrf_token}
-});
-const przekierowanieZT = await odpowiedzWylogowaniaZT.json();
-window.location.assign(przekierowanieZT.redirect_url);
-```
-
-Jeżeli Keycloak wyświetli potwierdzenie wylogowania, zatwierdź je, aby zakończyć również sesję SSO.
+W zakładce **Sieć (Network)** narzędzi deweloperskich przeglądarki możesz dodatkowo zweryfikować nagłówki `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`, obecność `X-CSRF-Token` na żądaniach `POST` oraz fakt, że żadne tokeny OIDC/JWT nie trafiają do przeglądarki.
 
 ### 8. Zatrzymanie i ponowne uruchomienie
 

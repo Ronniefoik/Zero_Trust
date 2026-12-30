@@ -55,14 +55,19 @@ Only BFF receives `bff.key`; API receives the client CA certificate, never its p
 
 ## Adam: browser/BFF integration
 
-The supplied BFF is an API bridge, not a finished dashboard. Serve the frontend from the same origin through this bridge; do not add a direct browser-to-API path or store tokens in the frontend.
+The Polish Zero Trust dashboard (`zero_trust/static/index.html`, `styles.css`, `app.js`, `favicon.svg`) is served directly from `zero_trust/bff.py` on the same origin, with no direct browser-to-API path and no tokens exposed to the browser:
+
+- `GET /` performs `Accept` content negotiation: browsers requesting `text/html` / `application/xhtml+xml` receive the dashboard HTML, whereas automated clients (`scripts/smoke_stack.py` using default `Accept: */*` or `Accept: application/json`) continue to receive the JSON BFF status payload.
+- Static assets are exposed only through explicit allowlisted routes (`/static/styles.css`, `/static/app.js`, `/static/favicon.svg`) with strict security headers (`Content-Security-Policy` with `default-src 'self'` and no `'unsafe-inline'`, `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`) and parameter-free `AuditLog` templates.
+
+Security and interaction flow implemented by the UI:
 
 1. OAuth2-Proxy handles Keycloak redirects and the Secure/HttpOnly session ticket; access/refresh tokens stay in the private Redis session store.
-2. Fetch `GET /session` using same-origin credentials. Keep returned `csrf_token` in memory. The response sets an HttpOnly CSRF cookie; no token from Keycloak is returned.
-3. Fetch `GET /api/telemetry` and `GET /api/alerts` with same-origin credentials.
-4. Acknowledge using `POST /api/alerts/ALT-001/ack`, header `X-CSRF-Token` set to the session value, and same-origin credentials. Browser supplies Origin automatically. No body is required.
-5. Handle 401 as expired/invalid authentication; 403 as insufficient permission or failed CSRF; 502 as backend unavailable. Browser navigation may be redirected to login by the gateway when its session expires. Refresh `/session` after a new login.
-6. Logout with `fetch("/logout", {method: "POST", headers: {"X-CSRF-Token": csrfToken}, credentials: "same-origin"})`. Parse its JSON response and navigate with `window.location.assign(result.redirect_url)`. This fixed server-generated URL clears the gateway cookie and starts Keycloak logout. Never accept a redirect target from user input. Keycloak may require confirmation; complete it to end SSO.
+2. Fetches `GET /session` using `credentials: "same-origin"` and stores `csrf_token` exclusively in a private JS closure variable in RAM (never in `localStorage`, `sessionStorage`, or non-HttpOnly cookies). The response sets an HttpOnly CSRF cookie; no token from Keycloak is returned.
+3. Fetches `GET /api/telemetry`, `GET /api/alerts`, `GET /api/security-alerts`, and `GET /api/metrics` with `credentials: "same-origin"` and renders all API fields strictly through DOM APIs / `textContent` (no `innerHTML`). View access level (`user` vs `admin`) is inferred solely from FastAPI responses without decoding JWTs.
+4. Keeps the **„Potwierdź alert ALT-001”** action clickable for both roles using `POST /api/alerts/ALT-001/ack` with `X-CSRF-Token` and `credentials: "same-origin"` (`200` updates status to `potwierdzony` for `admin`; `403 insufficient_scope` renders the Zero Trust access-denial banner for `user`).
+5. Handles `401` and gateway session redirects as expired five-minute sessions with a relogin prompt; distinguishes `403 csrf_failed` (performing one automatic `GET /session` refresh retry) from `403 insufficient_scope` (rendering the restricted admin-zone card on M4 endpoints); surfaces `502 api_unavailable` and `503 local_telemetry_unavailable` / `analytics_unavailable` per section without blocking working panels.
+6. Logs out via `POST /logout` with `X-CSRF-Token` and `credentials: "same-origin"`, verifies that `result.redirect_url` starts with `/oauth2/sign_out?`, clears the in-memory CSRF token, and navigates via `window.location.assign(result.redirect_url)`.
 
 The BFF forwards only explicit API routes and never forwards browser Authorization/cookies to FastAPI. It sets the Bearer token from the sanitized gateway header, sends the trusted correlation ID and client IP, and uses its client certificate. Its TLS client validates the API certificate and never follows upstream redirects. Its own startup needs `BFF_CSRF_SECRET_FILE`, `API_CA_FILE`, `API_CLIENT_CERT`, `API_CLIENT_KEY`; Compose supplies these.
 

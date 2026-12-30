@@ -267,6 +267,117 @@ class BFFTests(unittest.TestCase):
                 self.assertEqual(response.status_code, 502)
                 self.assertEqual(response.json(), {'error': 'api_unavailable'})
 
+    def test_ui_static_assets_csp_headers_and_no_token_leak(self):
+        secret = b's' * 32
+        token = 'server-only-access-token'
+        upstream = httpx.AsyncClient(
+            base_url='https://api:8443',
+            transport=httpx.MockTransport(lambda _request: httpx.Response(200, json={'items': []})),
+        )
+        with tempfile.TemporaryDirectory() as folder:
+            app = create_bff(upstream, secret, Path(folder) / 'bff.jsonl')
+            with TestClient(app, base_url='https://id.localtest.me:8443') as client:
+                browser_headers = {
+                    'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+                    'X-Forwarded-Access-Token': token,
+                }
+                html_res = client.get('/', headers=browser_headers)
+                self.assertEqual(html_res.status_code, 200)
+                self.assertTrue(html_res.headers['content-type'].startswith('text/html'))
+                self.assertIn('Panel Operacyjny Bezpieczeństwa', html_res.text)
+                self.assertIn('Potwierdź alert ALT-001', html_res.text)
+                self.assertIn('Strefa administracyjna — dostęp ograniczony', html_res.text)
+                self.assertIn('/static/styles.css', html_res.text)
+                self.assertIn('/static/app.js', html_res.text)
+
+                css_res = client.get('/static/styles.css', headers={'X-Forwarded-Access-Token': token})
+                js_res = client.get('/static/app.js', headers={'X-Forwarded-Access-Token': token})
+                svg_res = client.get('/static/favicon.svg', headers={'X-Forwarded-Access-Token': token})
+                self.assertEqual(css_res.status_code, 200)
+                self.assertTrue(css_res.headers['content-type'].startswith('text/css'))
+                self.assertEqual(js_res.status_code, 200)
+                self.assertTrue(js_res.headers['content-type'].startswith('text/javascript'))
+                self.assertEqual(svg_res.status_code, 200)
+                self.assertTrue(svg_res.headers['content-type'].startswith('image/svg+xml'))
+
+                for response in (html_res, css_res, js_res, svg_res):
+                    csp = response.headers['content-security-policy']
+                    for directive in (
+                        "default-src 'self'",
+                        "script-src 'self'",
+                        "style-src 'self'",
+                        "connect-src 'self'",
+                        "frame-ancestors 'none'",
+                        "base-uri 'self'",
+                        "form-action 'self'",
+                    ):
+                        self.assertIn(directive, csp)
+                    self.assertNotIn('unsafe-inline', csp)
+                    self.assertNotIn('unsafe-eval', csp)
+                    self.assertEqual(response.headers['x-content-type-options'], 'nosniff')
+                    self.assertEqual(response.headers['cache-control'], 'no-store')
+                    self.assertNotIn('set-cookie', response.headers)
+                    self.assertNotIn(token, response.text)
+                    self.assertNotIn(secret.decode(), response.text)
+
+                for asset_text in (html_res.text, css_res.text, js_res.text):
+                    self.assertNotIn('http://', asset_text)
+                    self.assertNotIn('https://', asset_text)
+                for forbidden in ('localStorage', 'sessionStorage', 'document.cookie', 'innerHTML'):
+                    self.assertNotIn(forbidden, html_res.text)
+                    self.assertNotIn(forbidden, js_res.text)
+                for required in (
+                    '/session',
+                    '/api/telemetry',
+                    '/api/alerts',
+                    '/api/alerts/ALT-001/ack',
+                    '/api/security-alerts',
+                    '/api/metrics',
+                    '/logout',
+                    'X-CSRF-Token',
+                    '/oauth2/sign_out?',
+                ):
+                    self.assertIn(required, js_res.text)
+
+    def test_smoke_stack_json_contract_and_audit_safety(self):
+        marker = 'private-url-secret-marker'
+        token = 'server-only-smoke-token'
+        upstream = httpx.AsyncClient(
+            base_url='https://api:8443',
+            transport=httpx.MockTransport(lambda _request: httpx.Response(200, json={'items': []})),
+        )
+        with tempfile.TemporaryDirectory() as folder:
+            audit_path = Path(folder) / 'bff_audit.jsonl'
+            app = create_bff(upstream, b'z' * 32, audit_path)
+            with TestClient(app, base_url='https://id.localtest.me:8443') as client:
+                # smoke_stack.py relies on default httpx Accept (*/*) returning application/json on GET /
+                for accept in ('*/*', '', 'application/json', 'application/json, text/html;q=0.5', 'text/html;q=0'):
+                    headers = {'X-Forwarded-Access-Token': token, 'Accept': accept}
+                    res = client.get('/', headers=headers)
+                    self.assertEqual(res.status_code, 200)
+                    self.assertTrue(res.headers['content-type'].startswith('application/json'), accept)
+                    self.assertEqual(res.json()['service'], 'zero-trust-bff')
+                    self.assertEqual(res.json()['session'], '/session')
+
+                self.assertTrue(
+                    client.get('/', headers={'Accept': 'application/xhtml+xml'}).headers['content-type'].startswith('text/html')
+                )
+
+                audit_path.write_text('', encoding='utf-8')
+                req_headers = {'X-Forwarded-Access-Token': token, 'Cookie': 'zt=' + marker}
+                client.get('/?secret=' + marker, headers={**req_headers, 'Accept': 'text/html'})
+                client.get('/static/app.js?secret=' + marker, headers=req_headers)
+                missing = client.get('/static/' + marker, headers=req_headers)
+                self.assertEqual(missing.status_code, 404)
+                self.assertEqual(missing.json(), {'error': 'not_found'})
+
+            raw_audit = audit_path.read_text(encoding='utf-8')
+            self.assertNotIn(marker, raw_audit)
+            self.assertNotIn(token, raw_audit)
+            records = [json.loads(line) for line in raw_audit.splitlines()]
+            self.assertEqual([r['endpoint'] for r in records], ['/', '/static/app.js', '/unmatched'])
+            self.assertEqual([r['status_code'] for r in records], [200, 200, 404])
+
 
 class DeploymentTests(unittest.TestCase):
     def test_compose_trust_boundaries(self):

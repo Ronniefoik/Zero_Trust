@@ -4,7 +4,7 @@ Aktualna instrukcja po polsku: [README projektu](../README.md#telemetria-anality
 
 # Security and telemetry — local integration
 
-The approved architecture is [the project architecture](../M2-architektura-i-ryzyka.md). The stack now includes Keycloak, Nginx/OAuth2-Proxy with Redis session storage, a server-side BFF bridge, the FastAPI resource server and the existing SQLite/rule collector. Adam's dashboard UI is still to be connected. Existing `etapy/` notes describe the earlier preparation stage; use the architecture and this README for current configuration.
+The approved architecture is [the project architecture](../M2-architektura-i-ryzyka.md). The stack now includes Keycloak, Nginx/OAuth2-Proxy with Redis session storage, a server-side BFF bridge serving Adam's Polish Zero Trust dashboard UI (`zero_trust/static/`), the FastAPI resource server and the existing SQLite/rule collector. Existing `etapy/` notes describe the earlier preparation stage; use the architecture and this README for current configuration.
 
 ## Start
 
@@ -35,7 +35,7 @@ Alternatively `security-telemetry/setup.ps1` uses `python` from your active envi
 
 Trust **server-ca.crt** on the demonstration machine before browsing `https://id.localtest.me:8443/`; remove that trust after the demo. This hostname must resolve to loopback on the host. Containers resolve it to Nginx, which also listens internally on 8443. Certificates are demo-only, valid for 30 days. Reissue/restart consumers deliberately before expiry; automated rotation is deferred.
 
-Accounts: `test-user` / `test-admin`; passwords are in `user_password` / `operator_password` in the protected secret directory. Read them locally, never include them in logs or reports. First login requires TOTP. `/` currently returns the BFF integration status as JSON. Use authenticated `/api/telemetry`, `/api/alerts`, `/session` until Adam connects the dashboard.
+Accounts: `test-user` / `test-admin`; passwords are in `user_password` / `operator_password` in the protected secret directory. Read them locally, never include them in logs or reports. First login requires TOTP. Opening `/` in a browser (`Accept: text/html`) serves the Polish Zero Trust dashboard UI through the BFF, while non-HTML API/smoke clients continue to receive the BFF integration status as JSON.
 
 OAuth2-Proxy may retry while Keycloak starts. Inspect `docker compose -f security-telemetry/compose.yml logs` and `ps`; treat raw IdP logs as sensitive. The only host port is the loopback gateway. Collector ingestion is no longer published to the host; Compose collects API/application logs from mounted volumes automatically. The legacy `ship-jsonl.js` remains for separately configured host-local collectors.
 
